@@ -45,7 +45,6 @@ jobs:
       TAG: ${{ github.sha }}
       SKIP_TEST: true
       HUB: ghcr.io/apache/linkis
-      LINKIS_VERSION: 1.8.0
     steps:
       - name: Free up disk space
         run: |
@@ -131,9 +130,11 @@ jobs:
 
       - name: Start Linkis Service
         run: |
-          docker tag linkis:${{ env.LINKIS_VERSION }}     linkis:dev
-          docker tag linkis-web:${{ env.LINKIS_VERSION }} linkis-web:dev
-          docker tag linkis-ldh:${{ env.LINKIS_VERSION }} linkis-ldh:dev
+          LINKIS_VERSION=$(grep -m1 -oP '(?<=<revision>)[^<]+' pom.xml)
+          echo "LINKIS_VERSION=${LINKIS_VERSION}"
+          docker tag linkis:${LINKIS_VERSION}     linkis:dev
+          docker tag linkis-web:${LINKIS_VERSION} linkis-web:dev
+          docker tag linkis-ldh:${LINKIS_VERSION} linkis-ldh:dev
 
           # for debug Download the image directly first, then adjust it to active build
           #ROOT_DIR=./linkis-dist/

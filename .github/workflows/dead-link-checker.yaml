@@ -39,4 +39,4 @@ jobs:
         run: npm install -g markdown-link-check@3
       - name: Check markdown links
         run: |
-          find . -name "*.md" -not -path "./.git/*" -print0 | xargs -0 -n1 markdown-link-check -q -c .github/workflows/dlc.json
+          find . -name "*.md" -not -path "./.git/*" -print0 | xargs -0 -P 8 -n1 markdown-link-check -q -c .github/workflows/dlc.json

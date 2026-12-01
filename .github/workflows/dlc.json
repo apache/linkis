@@ -8,6 +8,21 @@
     },
     {
       "pattern": "^(https?://)?([a-zA-Z0-9-]+\\.)*bilibili\\.com"
+    },
+    {
+      "pattern": "^#"
+    },
+    {
+      "pattern": "^https?://[^/]*\\.localhost"
+    },
+    {
+      "pattern": "^https://badges\\.toozhao\\.com"
+    },
+    {
+      "pattern": "^https://deepwiki\\.com/apache/linkis"
+    },
+    {
+      "pattern": "^https://mybatis\\.org/mybatis-3/zh"
     }
   ],
   "timeout": "10s",

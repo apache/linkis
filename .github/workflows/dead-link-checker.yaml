@@ -28,13 +28,15 @@ on:
 jobs:
   dead-links-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     if: (github.repository == 'apache/linkis')
     steps:
       - uses: actions/checkout@v4
-      - uses: tcort/github-action-markdown-link-check@e7c7a18363c842693fadde5d41a3bd3573a7a225
+      - uses: actions/setup-node@v4
         with:
-          use-quiet-mode: 'no'
-          use-verbose-mode: 'yes'
-          folder-path: '../'
-          config-file: '.github/workflows/dlc.json'
+          node-version: 20
+      - name: Install markdown-link-check
+        run: npm install -g markdown-link-check@3
+      - name: Check markdown links
+        run: |
+          find . -name "*.md" -not -path "./.git/*" -print0 | xargs -0 -P 8 -n1 markdown-link-check -c .github/workflows/dlc.json

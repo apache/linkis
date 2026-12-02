@@ -113,7 +113,6 @@ public class BMLFsRestfulApi {
   @ApiImplicitParams({
     @ApiImplicitParam(name = "resourceId", dataType = "String"),
     @ApiImplicitParam(name = "version", required = false, dataType = "String", value = "version"),
-    @ApiImplicitParam(name = "creator", required = false, dataType = "String", value = "creator"),
     @ApiImplicitParam(name = "fileName", required = true, dataType = "String", value = "file name")
   })
   @RequestMapping(path = "/product/openScriptFromBML", method = RequestMethod.GET)
@@ -121,7 +120,6 @@ public class BMLFsRestfulApi {
       HttpServletRequest req,
       @RequestParam(value = "resourceId", required = false) String resourceId,
       @RequestParam(value = "version", required = false) String version,
-      @RequestParam(value = "creator", required = false) String creator,
       @RequestParam(value = "fileName", defaultValue = "test.sql") String fileName)
       throws IOException, WorkSpaceException {
     String userName =
@@ -129,9 +127,6 @@ public class BMLFsRestfulApi {
             req,
             MessageFormat.format(
                 "openScriptFromProductBML,resourceId:{0},fileName:{1}", resourceId, fileName));
-    if (!StringUtils.isEmpty(creator)) {
-      userName = creator;
-    }
     Map<String, Object> query = bmlHelper.query(userName, resourceId, version);
     InputStream inputStream = (InputStream) query.get("stream");
     try (FileSource fileSource = FileSource$.MODULE$.create(new FsPath(fileName), inputStream)) {

@@ -28,6 +28,8 @@ public interface BmlProjectService {
 
   boolean checkAccessPriv(String projectName, String username);
 
+  boolean isProjectOwner(String projectName, String username);
+
   void setProjectEditPriv(String projectName, List<String> editUsers);
 
   void addProjectEditPriv(String projectName, List<String> editUsers);

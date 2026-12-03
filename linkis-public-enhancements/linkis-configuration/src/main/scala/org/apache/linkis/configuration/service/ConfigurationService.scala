@@ -123,6 +123,17 @@ class ConfigurationService extends Logging {
               labelId = userLabel.getId
             }
           } else {
+            val labelUser = combinedLabel.getValue.asScala.collectFirst {
+              case userCreator: UserCreatorLabel => userCreator.getUser
+            }
+            if (
+                labelUser.isDefined && labelUser.get != username &&
+                !org.apache.linkis.common.conf.Configuration.isAdmin(username)
+            ) {
+              throw new ConfigurationException(
+                s"Cannot save configuration for user ${labelUser.get}, current user is ${username}"
+              )
+            }
             labelId = configLabel.getId
           }
         case _ =>
@@ -204,6 +215,17 @@ class ConfigurationService extends Logging {
     }
     paramCheck(setting)
     if (setting.getIsUserDefined) {
+      if (setting.getValueId == null) {
+        throw new ConfigurationException(
+          s"Cannot update configuration without valueId, key:${setting.getKey}"
+        )
+      }
+      val existedValue = configMapper.getConfigValueById(setting.getValueId)
+      if (existedValue == null || existedValue.getConfigLabelId != userLabelId) {
+        throw new ConfigurationException(
+          s"Cannot update configuration of another label, key:${setting.getKey}, valueId:${setting.getValueId}"
+        )
+      }
       val configValue = new ConfigValue
       if (StringUtils.isEmpty(setting.getConfigValue)) {
         configValue.setConfigValue("")

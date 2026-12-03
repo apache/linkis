@@ -295,6 +295,9 @@ public class ConfigurationRestfulApi {
       creator = "*";
     }
     String username = ModuleUserUtils.getOperationUser(req, "saveFullTree");
+    if ("*".equals(creator)) {
+      checkAdmin(username);
+    }
     String engine = null;
     String version = null;
     if (engineType != null) {

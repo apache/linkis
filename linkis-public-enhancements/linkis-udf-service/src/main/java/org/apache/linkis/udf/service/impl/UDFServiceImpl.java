@@ -37,6 +37,7 @@ import org.apache.linkis.udf.entity.UDFVersion;
 import org.apache.linkis.udf.excepiton.UDFException;
 import org.apache.linkis.udf.service.UDFService;
 import org.apache.linkis.udf.utils.ConstantVar;
+import org.apache.linkis.udf.utils.UdfConfiguration;
 import org.apache.linkis.udf.vo.*;
 
 import org.apache.commons.beanutils.BeanUtils;
@@ -128,12 +129,7 @@ public class UDFServiceImpl implements UDFService {
       }
       // 支持hdfs path
       String path = udfVo.getPath();
-      if (StringUtils.isBlank(path) || path.contains("../")) {
-        throw new UDFException(
-            "The path: "
-                + path
-                + " of udf is error. Please rename it and rebuild it.(udf的路径错误，请修改后重建)");
-      }
+      validateUdfPath(userName, path);
       FsPath fsPath = new FsPath(path);
       //        FileSystem fileSystem = (FileSystem) FSFactory.getFs(fsPath.getFsType());
       FileSystem fileSystem = (FileSystem) FSFactory.getFsByProxyUser(fsPath, userName);
@@ -237,6 +233,75 @@ public class UDFServiceImpl implements UDFService {
     }
   }
 
+  /**
+   * Validate that the udf path is under an allowed root. Absolute paths are still supported, but
+   * they must not point to arbitrary files on the service host.
+   */
+  private void validateUdfPath(String userName, String path) throws UDFException {
+    if (StringUtils.isBlank(path) || path.contains("..")) {
+      throw new UDFException(
+          "The path: " + path + " of udf is error, '..' is not allowed.(udf的路径错误)");
+    }
+    String normalizedPath;
+    try {
+      normalizedPath = new FsPath(path).getPath();
+    } catch (Exception e) {
+      throw new UDFException("The path: " + path + " of udf is error: " + e.getMessage());
+    }
+    if (StringUtils.isBlank(normalizedPath) || normalizedPath.contains("..")) {
+      throw new UDFException(
+          "The path: " + path + " of udf is error. Please rename it and rebuild it.(udf的路径错误)");
+    }
+
+    List<String> allowedRoots = new ArrayList<>();
+    allowedRoots.add(UdfConfiguration.UDF_TMP_PATH().getValue());
+    allowedRoots.add(UdfConfiguration.UDF_SHARE_PATH().getValue());
+    String extraRoots = UdfConfiguration.UDF_LOCAL_ALLOWED_ROOT().getValue();
+    if (StringUtils.isNotBlank(extraRoots)) {
+      Collections.addAll(allowedRoots, extraRoots.split(","));
+    }
+    String hdfsRoot = UdfConfiguration.UDF_HDFS_ROOT().getValue();
+    if (StringUtils.isNotBlank(hdfsRoot)) {
+      allowedRoots.add(
+          hdfsRoot
+              + (hdfsRoot.endsWith("/") ? "" : "/")
+              + (userName == null ? "" : userName)
+              + "/");
+    }
+
+    boolean allowed = false;
+    for (String root : allowedRoots) {
+      if (StringUtils.isBlank(root)) {
+        continue;
+      }
+      String normalizedRoot;
+      try {
+        normalizedRoot = new FsPath(root.trim()).getPath();
+      } catch (Exception e) {
+        continue;
+      }
+      if (StringUtils.isBlank(normalizedRoot)) {
+        continue;
+      }
+      if (!normalizedRoot.endsWith("/")) {
+        normalizedRoot = normalizedRoot + "/";
+      }
+      if (normalizedPath.equals(normalizedRoot.substring(0, normalizedRoot.length() - 1))
+          || normalizedPath.startsWith(normalizedRoot)) {
+        allowed = true;
+        break;
+      }
+    }
+    if (!allowed) {
+      throw new UDFException(
+          "The path: "
+              + path
+              + " of udf is not under an allowed root: "
+              + allowedRoots
+              + ". Please configure wds.linkis.udf.local.allowed.root if needed.(udf的路径不在允许的根目录下)");
+    }
+  }
+
   //    @Deprecated
   //    private void validateJarFile(UDFInfo udfInfo, String userName) throws UDFException {
   //        File targetFile = new File(UdfConfiguration.UDF_TMP_PATH().getValue() +
@@ -335,6 +400,7 @@ public class UDFServiceImpl implements UDFService {
         throw new UDFException("can't found latestVersion for the udf");
       }
       // 支持hdfs path
+      validateUdfPath(userName, udfUpdateVo.getPath());
       FsPath fsPath = new FsPath(udfUpdateVo.getPath());
       FileSystem fileSystem = (FileSystem) FSFactory.getFsByProxyUser(fsPath, userName);
       InputStream is = null, is2 = null;

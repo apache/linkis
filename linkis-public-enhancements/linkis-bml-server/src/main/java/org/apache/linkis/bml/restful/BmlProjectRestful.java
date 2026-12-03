@@ -438,6 +438,17 @@ public class BmlProjectRestful {
                 "attachResourceAndProject,resourceId:{0},projectName:{1}",
                 resourceId, projectName));
     LOGGER.info("begin to attach {}  and {}", projectName, username);
+    if (!bmlProjectService.isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     bmlProjectService.attach(projectName, resourceId);
     return Message.ok("attach resource and project ok");
   }
@@ -459,6 +470,17 @@ public class BmlProjectRestful {
     String username =
         ModuleUserUtils.getOperationUser(request, "updateProjectUsers,projectName:" + projectName);
     LOGGER.info("{} begins to update project users for {}", username, projectName);
+    if (!bmlProjectService.isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     List<String> editUsers = new ArrayList<>();
     List<String> accessUsers = new ArrayList<>();
     JsonNode editUsersNode = jsonNode.get("editUsers");

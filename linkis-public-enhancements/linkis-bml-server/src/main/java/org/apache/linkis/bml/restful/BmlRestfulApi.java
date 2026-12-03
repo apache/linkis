@@ -118,6 +118,7 @@ public class BmlRestfulApi {
           resourceId);
       throw new BmlServerParaErrorException(SUBMITTED_INVALID.getErrorDesc());
     }
+    checkResourceOwner(user, resourceId);
     ModuleUserUtils.getOperationUser(request, "getVersions,resourceId:" + resourceId);
     Integer current = 0;
     Integer size = 0;
@@ -296,6 +297,7 @@ public class BmlRestfulApi {
 
     String resourceId = jsonNode.get("resourceId").textValue();
     String version = jsonNode.get("version").textValue();
+    checkResourceOwner(user, resourceId);
     ModuleUserUtils.getOperationUser(
         request,
         MessageFormat.format("deleteVersion,resourceId:{0},version:{1}", resourceId, version));
@@ -387,6 +389,7 @@ public class BmlRestfulApi {
               + resourceId
               + "为空,非法或者已被删除!)");
     }
+    checkResourceOwner(user, resourceId);
     ModuleUserUtils.getOperationUser(request, "deleteResource,resourceId:" + resourceId);
     Message message = null;
     ResourceTask resourceTask =
@@ -469,6 +472,13 @@ public class BmlRestfulApi {
           Message message =
               Message.error(
                   MessageFormat.format(RESOURCEID_BEEN_DELETED.getErrorDesc(), resourceId));
+          message.setMethod(URL_PREFIX + "deleteResources");
+          message.setStatus(1);
+          return message;
+        }
+        if (!resourceService.checkAuthority(user, resourceId)) {
+          Message message =
+              Message.error("User " + user + " has no permission to delete resource " + resourceId);
           message.setMethod(URL_PREFIX + "deleteResources");
           message.setStatus(1);
           return message;
@@ -727,6 +737,7 @@ public class BmlRestfulApi {
     }
     String user =
         ModuleUserUtils.getOperationUser(request, "updateVersion，resourceId：" + resourceId);
+    checkResourceOwner(user, resourceId);
     if (StringUtils.isEmpty(versionService.getNewestVersion(resourceId))) {
       logger.error(
           "If the material has not been uploaded or has been deleted, please call the upload interface first .(resourceId:{} 之前未上传物料,或物料已被删除,请先调用上传接口.)",
@@ -783,6 +794,7 @@ public class BmlRestfulApi {
       throw new BmlServerParaErrorException(PARAMETER_IS_ILLEGAL.getErrorDesc());
     }
     String user = ModuleUserUtils.getOperationUser(request, "getBasic，resourceId：" + resourceId);
+    checkResourceOwner(user, resourceId);
     Message message = null;
     try {
       Resource resource = resourceService.getResource(resourceId);
@@ -857,10 +869,18 @@ public class BmlRestfulApi {
     String resourceId = jsonNode.get("resourceId").textValue();
     String oldOwner = jsonNode.get("oldOwner").textValue();
     String newOwner = jsonNode.get("newOwner").textValue();
-    ModuleUserUtils.getOperationUser(
-        request,
-        MessageFormat.format(
-            "download,resourceId:{0},oldOwner:{1},newOwner:{2}", resourceId, oldOwner, newOwner));
+    String user =
+        ModuleUserUtils.getOperationUser(
+            request,
+            MessageFormat.format(
+                "changeOwner,resourceId:{0},oldOwner:{1},newOwner:{2}",
+                resourceId, oldOwner, newOwner));
+    checkResourceOwner(user, resourceId);
+    Resource resource = resourceService.getResource(resourceId);
+    if (resource != null) {
+      // Always use the owner persisted in DB instead of the client supplied oldOwner
+      oldOwner = resource.getUser();
+    }
     resourceService.changeOwnerByResourceId(resourceId, oldOwner, newOwner);
     return Message.ok("更新owner成功！");
   }
@@ -876,12 +896,13 @@ public class BmlRestfulApi {
   @ApiOperationSupport(ignoreParameters = {"jsonNode"})
   @RequestMapping(path = "copyResourceToAnotherUser", method = RequestMethod.POST)
   public Message copyResourceToAnotherUser(
-      HttpServletRequest request, @RequestBody JsonNode jsonNode) {
+      HttpServletRequest request, @RequestBody JsonNode jsonNode) throws ErrorException {
     String resourceId = jsonNode.get("resourceId").textValue();
     String anotherUser = jsonNode.get("anotherUser").textValue();
     String username =
         ModuleUserUtils.getOperationUser(
             request, "copyResourceToAnotherUser，resourceId：" + resourceId);
+    checkResourceOwner(username, resourceId);
     Message message = null;
     try {
       logger.info("用户 {} 开始 copy bml resource: {}", username, resourceId);
@@ -914,7 +935,8 @@ public class BmlRestfulApi {
   })
   @ApiOperationSupport(ignoreParameters = {"jsonNode"})
   @RequestMapping(path = "rollbackVersion", method = RequestMethod.POST)
-  public Message rollbackVersion(HttpServletRequest request, @RequestBody JsonNode jsonNode) {
+  public Message rollbackVersion(HttpServletRequest request, @RequestBody JsonNode jsonNode)
+      throws ErrorException {
     String resourceId = jsonNode.get("resourceId").textValue();
     String rollbackVersion = jsonNode.get("version").textValue();
     String username =
@@ -922,6 +944,7 @@ public class BmlRestfulApi {
             request,
             MessageFormat.format(
                 "download,resourceId:{0},rollbackVersion:{1}", resourceId, rollbackVersion));
+    checkResourceOwner(username, resourceId);
     Message message = null;
     try {
       logger.info(
@@ -946,5 +969,21 @@ public class BmlRestfulApi {
     logger.info(
         "用户 {} 结束rollback bml resource: {}, version:{} ", username, resourceId, rollbackVersion);
     return message;
+  }
+
+  /**
+   * Verify that the caller owns the given BML resource. All resource mutating/reading endpoints
+   * must call this to avoid cross-user access.
+   */
+  private void checkResourceOwner(String user, String resourceId) throws ErrorException {
+    if (StringUtils.isEmpty(resourceId) || !resourceService.checkAuthority(user, resourceId)) {
+      logger.warn(
+          "User {} has no permission to access resource {}(用户 {} 无权访问资源 {})",
+          user,
+          resourceId,
+          user,
+          resourceId);
+      throw new BmlPermissionDeniedException(NOT_HAVE_PERMISSION.getErrorDesc());
+    }
   }
 }

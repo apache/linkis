@@ -75,9 +75,11 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   public boolean checkEditPriv(String projectName, String username) {
     try {
       Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
-      return priv >= DEFAULT_EDIT_PRIV;
+      return priv != null && priv >= DEFAULT_EDIT_PRIV;
     } catch (Exception e) {
-      return true;
+      LOGGER.warn(
+          "Failed to check edit privilege for user {} in project {}", username, projectName, e);
+      return false;
     }
   }
 
@@ -85,9 +87,30 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   public boolean checkAccessPriv(String projectName, String username) {
     try {
       Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
-      return priv >= DEFAULT_ACCESS_PRIV;
+      return priv != null && priv >= DEFAULT_ACCESS_PRIV;
     } catch (Exception e) {
-      return true;
+      LOGGER.warn(
+          "Failed to check access privilege for user {} in project {}", username, projectName, e);
+      return false;
+    }
+  }
+
+  @Override
+  public boolean isProjectOwner(String projectName, String username) {
+    try {
+      BmlProject bmlProject = bmlProjectDao.getBmlProject(projectName);
+      if (bmlProject == null) {
+        return false;
+      }
+      if (username != null && username.equals(bmlProject.getCreator())) {
+        return true;
+      }
+      Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
+      return priv != null && priv >= DEFAULT_ADMIN_PRIV;
+    } catch (Exception e) {
+      LOGGER.warn(
+          "Failed to check project owner for user {} in project {}", username, projectName, e);
+      return false;
     }
   }
 

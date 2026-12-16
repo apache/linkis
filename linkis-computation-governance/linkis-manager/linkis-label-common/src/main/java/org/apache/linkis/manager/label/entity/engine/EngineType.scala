@@ -65,6 +65,8 @@ object EngineType extends Enumeration with Logging {
 
   val TRINO = Value("trino")
 
+  val CLICKHOUSE = Value("clickhouse")
+
   val ELASTICSEARCH = Value("elasticsearch")
 
   val SEATUNNEL = Value("seatunnel")
@@ -109,6 +111,7 @@ object EngineType extends Enumeration with Logging {
     case _ if DATAX.toString.equalsIgnoreCase(str) => DATAX
     case _ if OPENLOOKENG.toString.equalsIgnoreCase(str) => OPENLOOKENG
     case _ if TRINO.toString.equalsIgnoreCase(str) => TRINO
+    case _ if CLICKHOUSE.toString.equalsIgnoreCase(str) => CLICKHOUSE
     case _ if ELASTICSEARCH.toString.equalsIgnoreCase(str) => ELASTICSEARCH
     case _ if SEATUNNEL.toString.equalsIgnoreCase(str) => SEATUNNEL
     case _ => null

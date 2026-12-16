@@ -127,7 +127,7 @@ public class LabelCommonConfig {
       CommonVars.apply("wds.linkis.trino.engineconn.version", "371");
 
   public static final CommonVars<String> CLICKHOUSE_ENGINE_CONN_VERSION =
-      CommonVars.apply("wds.linkis.clickhouse.engineconn.version", "0.6");
+      CommonVars.apply("wds.linkis.clickhouse.engineconn.version", "0.6.5");
 
   public static final CommonVars<String> ELASTICSEARCH_ENGINE_VERSION =
       CommonVars.apply("wds.linkis.elasticsearch.engine.version", "7.6.2");

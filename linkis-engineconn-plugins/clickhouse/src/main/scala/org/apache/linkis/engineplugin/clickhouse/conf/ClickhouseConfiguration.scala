@@ -22,8 +22,6 @@ import org.apache.linkis.storage.utils.StorageConfiguration
 
 object ClickhouseConfiguration {
 
-  val ENGINE_CONCURRENT_LIMIT = CommonVars[Int]("linkis.engineconn.concurrent.limit", 100)
-
   val DEFAULT_LIMIT = CommonVars[Int]("linkis.clickhouse.default.limit", 5000)
 
   val CLICKHOUSE_URL =

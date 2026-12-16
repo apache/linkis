@@ -37,9 +37,6 @@ object JDBCConfiguration {
 
   val NOT_SUPPORT_LIMIT_DBS = CommonVars[String]("linkis.not.support.limit.dbs", "oracle").getValue
 
-  val DS_TYPES_TO_EXECUTE_TASK_BY_JDBC =
-    CommonVars[String]("linkis.can.execute.task.ds.types.by.jdbc", "starrocks").getValue
-
   val SUPPORT_CONN_PARAM_EXECUTE_ENABLE: Boolean =
     CommonVars[Boolean]("linkis.support.conn.param.execute.enable", true).getValue
 

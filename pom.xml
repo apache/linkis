@@ -184,6 +184,7 @@
     <hive.version>2.3.3</hive.version>
     <flink.version>1.16.2</flink.version>
     <trino.version>371</trino.version>
+    <clickhouse.version>0.6.5</clickhouse.version>
     <impala.version>3.4.0.7.2.15.0-147</impala.version>
     <presto.version>0.234</presto.version>
     <sqoop.version>1.4.6</sqoop.version>

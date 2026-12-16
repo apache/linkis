@@ -39,6 +39,7 @@
     <module>sqoop</module>
     <module>presto</module>
     <module>trino</module>
+    <module>clickhouse</module>
     <module>elasticsearch</module>
     <module>seatunnel</module>
     <module>hbase</module>

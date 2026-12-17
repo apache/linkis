@@ -316,7 +316,12 @@ public class BmlProjectRestful {
             "downloadShareResource,resourceId:{0},version:{1}", resourceId, version));
     try {
       String projectName = bmlProjectService.getProjectNameByResourceId(resourceId);
-      if (!bmlProjectService.checkAccessPriv(projectName, user)) {
+      // A blank project name means the resource is not attached to any BML project (e.g. the
+      // EngineConn plugin materials uploaded by the manager). Such resources are shared by
+      // resourceId and have no project ACL to check, so only enforce the project ACL when the
+      // resource is actually bound to a project.
+      if (StringUtils.isNotBlank(projectName)
+          && !bmlProjectService.checkAccessPriv(projectName, user)) {
         LOGGER.error(
             "{} does not have view privileges on project {}. Download resource failed({} 对工程 {} 没有查看权限, 下载资源失败)",
             user,

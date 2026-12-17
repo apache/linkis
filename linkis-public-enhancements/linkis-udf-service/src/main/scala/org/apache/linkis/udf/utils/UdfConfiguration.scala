@@ -33,9 +33,9 @@ object UdfConfiguration {
   val UDF_SHARE_PROXY_USER = CommonVars("wds.linkis.udf.share.proxy.user", "hadoop")
 
   // Extra local roots (comma separated) that udf path is allowed to be read from
-  val UDF_LOCAL_ALLOWED_ROOT = CommonVars("wds.linkis.udf.local.allowed.root", "")
+  val UDF_LOCAL_ALLOWED_ROOT = CommonVars("wds.linkis.filesystem.root.path", "file:///tmp/linkis/")
   // HDFS root of user udf, the actual allowed root is <hdfs root>/<user>/
-  val UDF_HDFS_ROOT = CommonVars("wds.linkis.udf.hdfs.root", "/appcom/linkis/udf/")
+  val UDF_HDFS_ROOT = CommonVars("wds.linkis.filesystem.hdfs.root.path", "hdfs:///tmp/")
 
   val NAME_REGEX: String = "^[a-zA-Z\\-\\d_\\.=/,]+$"
 

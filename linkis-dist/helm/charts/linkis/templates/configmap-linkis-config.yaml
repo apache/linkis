@@ -228,6 +228,8 @@ data:
     wds.linkis.test.mode={{ .Values.linkis.featureGates.testMode }}
     wds.linkis.test.user=hadoop
     wds.linkis.server.version=v1
+    ## crypt key used by session tickets, at least 16 chars, identical for all components
+    wds.linkis.crypt.key={{ .Values.linkis.cryptKey | default (randAlphaNum 32) }}
     ##spring conf
     wds.linkis.gateway.url={{- include "linkis.gateway.url" . }}
 

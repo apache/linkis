@@ -35,11 +35,12 @@ async function checkNeedShowUpdate() {
     window.console.log(serverAppHash, pageAppHash);
     return Promise.resolve(pageAppHash !== serverAppHash)
   } catch(err) {
-    
-    window.console.error(err)
-    return Promise.reject(false)
+    // /dss/linkis/index.html 仅在 DSS 部署下存在；独立部署时该探测会 404，属于预期情况。
+    // 这里降级为 resolve(false)，避免向 afterEach 抛出未处理的 Promise rejection。
+    window.console.warn(err)
+    return Promise.resolve(false)
   }
-  
+
 }
 // Solve the error of repeated click routing jump(解决重复点击路由跳转报错)
 const originalPush = VueRouter.prototype.push;

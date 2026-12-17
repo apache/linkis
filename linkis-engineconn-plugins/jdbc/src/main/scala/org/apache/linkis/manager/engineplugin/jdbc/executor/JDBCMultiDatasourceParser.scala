@@ -25,16 +25,10 @@ import org.apache.linkis.datasource.client.request.{
 }
 import org.apache.linkis.datasourcemanager.common.domain.DataSource
 import org.apache.linkis.manager.engineplugin.jdbc.JdbcAuthType
-import org.apache.linkis.manager.engineplugin.jdbc.conf.JDBCConfiguration.{
-  CHANGE_DS_TYPE_TO_MYSQL,
-  DS_TYPES_TO_EXECUTE_TASK_BY_JDBC
-}
+import org.apache.linkis.manager.engineplugin.jdbc.conf.JDBCConfiguration.CHANGE_DS_TYPE_TO_MYSQL
 import org.apache.linkis.manager.engineplugin.jdbc.constant.JDBCEngineConnConstant
 import org.apache.linkis.manager.engineplugin.jdbc.errorcode.JDBCErrorCodeSummary._
-import org.apache.linkis.manager.engineplugin.jdbc.exception.{
-  JDBCGetDatasourceInfoException,
-  JDBCParamsIllegalException
-}
+import org.apache.linkis.manager.engineplugin.jdbc.exception.JDBCParamsIllegalException
 
 import org.apache.commons.lang3.StringUtils
 
@@ -133,13 +127,6 @@ object JDBCMultiDatasourceParser extends Logging {
       )
     }
 
-    // check dbType
-    if (!DS_TYPES_TO_EXECUTE_TASK_BY_JDBC.contains(dbType)) {
-      throw new JDBCGetDatasourceInfoException(
-        UNSUPPORTED_DS_TYPE.getErrorCode,
-        MessageFormat.format(UNSUPPORTED_DS_TYPE.getErrorDesc, dbType)
-      )
-    }
     if (CHANGE_DS_TYPE_TO_MYSQL.contains(dbType)) {
       dbType = "mysql"
     }

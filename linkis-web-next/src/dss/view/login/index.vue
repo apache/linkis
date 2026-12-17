@@ -153,7 +153,13 @@ export default defineComponent({
                 Object.keys(config.stores).map((key) =>
                     (db as any).db?.[key]?.clear(),
                 );
-                api.fetch('/user/login', params).then((rst: any) => {
+                // webLogin marks the request as coming from the web console, so the gateway
+                // prohibit-login switch (linkis.system.user.prohibit.login.switch) applies.
+                api.fetch('/user/login', params, {
+                    headers: {
+                        webLogin: 'true',
+                    },
+                }).then((rst: any) => {
                     this.loading = false;
                     storage.set('userName', rst.userName, 'session');
                     storage.set(

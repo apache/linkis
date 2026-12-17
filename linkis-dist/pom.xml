@@ -161,7 +161,7 @@
     <!-- 显式引入正确的 scala/hadoop 依赖，覆盖传递依赖中的错误版本 -->
     <dependency>
       <groupId>com.fasterxml.jackson.module</groupId>
-      <artifactId>jackson-module-scala_2.12</artifactId>
+      <artifactId>jackson-module-scala_${scala.binary.version}</artifactId>
     </dependency>
     <dependency>
       <groupId>org.apache.hadoop</groupId>

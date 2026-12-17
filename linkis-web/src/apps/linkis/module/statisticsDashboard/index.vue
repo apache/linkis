@@ -319,7 +319,7 @@ export default {
       storage.set('last-pageSetting-status', this.pageSetting)
       // Jump to view the history details page(跳转查看历史详情页面)
       this.$router.push({
-        path: '/console/statisticsDashboardHistory',
+        path: '/console/statisticsDashboardDetail',
         query,
       })
     },

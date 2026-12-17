@@ -16,7 +16,27 @@
   -->
 
 <template>
-  <iframe :src="target" frameborder="0" height="95%" width="100%"></iframe>
+  <div class="python-module-wrapper" style="width: 100%; height: 100%">
+    <div
+      v-if="loadFailed"
+      class="python-module-error"
+      style="padding: 48px; text-align: center; color: #909399"
+    >
+      <p style="font-size: 16px; margin: 0 0 12px">Python 模块子应用加载失败</p>
+      <p style="font-size: 13px; margin: 0">
+        请确认 Python 模块已构建并部署到 dist/ 目录；若不使用该功能，可在 .env 中关闭
+        VUE_APP_ENABLE_PYTHON_MODULE。
+      </p>
+    </div>
+    <iframe
+      v-else
+      :src="target"
+      frameborder="0"
+      height="95%"
+      width="100%"
+      @error="onError"
+    ></iframe>
+  </div>
 </template>
 <script>
 export default {
@@ -24,7 +44,23 @@ export default {
   data() {
     return {
       target: `./dist/?nocache=${new Date().getTime()}/#/index`,
+      loadFailed: false,
     }
-  }
+  },
+  async mounted() {
+    // iframe 跨域时 onerror 不会触发，先用同源 HEAD 请求探测子应用是否已部署，
+    // 避免子应用缺失时整页纯白、无任何提示。
+    try {
+      const res = await fetch('./dist/index.html', { method: 'HEAD' })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+    } catch (e) {
+      this.loadFailed = true
+    }
+  },
+  methods: {
+    onError() {
+      this.loadFailed = true
+    },
+  },
 }
 </script>

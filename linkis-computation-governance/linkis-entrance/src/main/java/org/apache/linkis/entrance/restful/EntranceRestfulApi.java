@@ -981,7 +981,7 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
         return false;
       }
       return userName.equals(jobRequest.getExecuteUser())
-          || Configuration.isNotJobHistoryAdmin(userName);
+          || Configuration.isJobHistoryAdmin(userName);
     } catch (Exception e) {
       logger.warn("Failed to check force kill permission for task {}", taskID, e);
       return false;

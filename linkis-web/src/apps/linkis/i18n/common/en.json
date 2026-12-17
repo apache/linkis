@@ -43,6 +43,9 @@
       "defaultValue": "Default",
       "noDefaultValue": "No default value",
       "stop": "Stop",
+      "taskOverTimeTop": "TaskDuration-TOP",
+      "taskTotalNum": "TaskTotalNum",
+      "engineTotalNum": "engineTotalNum",
       "batchUnhealth": "Batch change to unhealth",
       "tip": "Tip",
       "serverTip": "No Results（resultLocation:null）",
@@ -240,7 +243,8 @@
             "EngineConnList": "Engine Conn List",
             "opsTool": "OPS Tool",
             "userConfig": "User Configuration",
-            "configManagement": "Configuration Management"
+            "configManagement": "Configuration Management",
+            "statisticsDashboard": "Statistics Dashboard"
           }
         }
       },

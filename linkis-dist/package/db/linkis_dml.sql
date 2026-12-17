@@ -401,8 +401,10 @@ FROM `linkis_ps_configuration_key_engine_relation` relation
 INNER JOIN linkis_cg_manager_label label ON relation.engine_type_label_id = label.id AND label.label_value = @NEBULA_ALL
 INNER JOIN linkis_ps_configuration_config_key config ON relation.config_key_id = config.id);
 
+-- 占位符 @YARN_RESTFUL_URL/@HADOOP_VERSION/@YARN_AUTH_ENABLE/@YARN_KERBEROS_ENABLE 等由 linkis-dist/bin/install.sh
+-- 在安装时使用 deploy-config/linkis-env.sh 中的配置替换，请不要在这里硬编码默认值，否则安装参数不会落库
 insert  into `linkis_cg_rm_external_resource_provider`(`id`,`resource_type`,`name`,`labels`,`config`) values
-(1,'Yarn','default',NULL,'{"rmWebAddress":"http://127.0.0.1:8088","hadoopVersion":"3.3.4","authorEnable":false,"user":"@YARN_AUTH_USER","pwd":"@YARN_AUTH_PWD","kerberosEnable":false,"principalName":"@YARN_PRINCIPAL_NAME","keytabPath":"@YARN_KEYTAB_PATH","krb5Path":"@YARN_KRB5_PATH"}');
+(1,'Yarn','default',NULL,'{"rmWebAddress":"@YARN_RESTFUL_URL","hadoopVersion":"@HADOOP_VERSION","authorEnable":@YARN_AUTH_ENABLE,"user":"@YARN_AUTH_USER","pwd":"@YARN_AUTH_PWD","kerberosEnable":@YARN_KERBEROS_ENABLE,"principalName":"@YARN_PRINCIPAL_NAME","keytabPath":"@YARN_KEYTAB_PATH","krb5Path":"@YARN_KRB5_PATH"}');
 
 -- errorcode
 -- 01 linkis server

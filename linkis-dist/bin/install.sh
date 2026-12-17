@@ -495,31 +495,30 @@ fi
 
 currentTime=`date +%Y%m%d%H%M%S`
 
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.yml
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.yml
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.yml
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.properties 2>/dev/null || true
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.properties 2>/dev/null || true
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.properties 2>/dev/null || true
 
 sed -i ${txt}  "s#DISCOVERY=.*#DISCOVERY=$DISCOVERY#g" $LINKIS_HOME/sbin/common.sh
 
 if [ "$DISCOVERY" == "EUREKA" ]; then
   ##eureka
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  "s#port:.*#port: $EUREKA_PORT#g" $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.yml
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-eureka.properties
+  sed -i ${txt}  "s#^server.port=.*#server.port=$EUREKA_PORT#g" $LINKIS_HOME/conf/application-eureka.properties
 
-  ##server application.yml
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-linkis.yml
+  ##server application.properties
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-linkis.properties
 
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-engineconn.properties
 
   if [ "$EUREKA_PREFER_IP" == "true" ]; then
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-eureka.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-eureka.properties
 
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-linkis.yml
-    sed -i ${txt}  "s/# instance-id:/instance-id:/g" $LINKIS_HOME/conf/application-linkis.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-linkis.properties
+    sed -i ${txt}  "s|^#eureka.instance.instance-id=|eureka.instance.instance-id=|g" $LINKIS_HOME/conf/application-linkis.properties
 
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-engineconn.yml
-    sed -i ${txt}  "s/# instance-id:/instance-id:/g" $LINKIS_HOME/conf/application-linkis.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-engineconn.properties
+    sed -i ${txt}  "s|^#eureka.instance.instance-id=|eureka.instance.instance-id=|g" $LINKIS_HOME/conf/application-engineconn.properties
 
     sed -i ${txt}  "s#linkis.discovery.prefer-ip-address.*#linkis.discovery.prefer-ip-address=true#g" $common_conf
   fi
@@ -527,8 +526,11 @@ if [ "$DISCOVERY" == "EUREKA" ]; then
 fi
 
 if [ "$DISCOVERY" == "NACOS" ]; then
+  ##nacos mode still uses the yml files delivered under conf/nacos
   sed -i ${txt}  "s#server-addr:.*#server-addr: $NACOS_SERVER_ADDR#g" $LINKIS_HOME/conf/application-linkis.yml
   sed -i ${txt}  "s#server-addr:.*#server-addr: $NACOS_SERVER_ADDR#g" $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.yml
+  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.yml
 
   sed -i ${txt}  "s#linkis.discovery.prefer-ip-address.*#linkis.discovery.prefer-ip-address=true#g" $common_conf
 
@@ -694,9 +696,9 @@ if [ "true" == "$PROMETHEUS_ENABLE" ]
 then
   echo "prometheus is enabled"
   sed -i ${txt}  "s#\#wds.linkis.prometheus.enable.*#wds.linkis.prometheus.enable=true#g" $common_conf
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-linkis.yml
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-linkis.properties
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-eureka.properties
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-engineconn.properties
 fi
 
 echo "preveliges linkis command shells"

@@ -196,17 +196,16 @@ export default {
     async onClickTabs(name) {
       const canResultSet = sessionStorage.getItem('canResultSet');
       if(name === 'result' && canResultSet === 'false') {
-        try {
-          setTimeout(() => {
-            this.tabName = this.preName;
-          }, 0);
-          window.open(`http://${window.location.host}/#/results?parentPath=${this.jobhistoryTask.resultLocation}&taskId=${this.$route.query.taskID}&fileName=example.${this.jobhistoryTask.runType}`, '_blank')
-
-          return;
-        } catch (error) {
-          window.console.error(error)
-        }
-
+        setTimeout(() => {
+          this.tabName = this.preName;
+        }, 0);
+        // No standalone result page in this project, show a notice instead of
+        // jumping to a non-existent route(#/results) that would render 404.
+        this.$Notice.warning({
+          title: this.$t('message.linkis.tip'),
+          desc: this.$t('message.linkis.resultSet.noPermission')
+        });
+        return;
       }
       this.tabName = name
       this.preName = name

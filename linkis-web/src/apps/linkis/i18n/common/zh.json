@@ -122,7 +122,8 @@
           "resultSet": {
             "prefixText": "因为您的结果集较大，为了更好的体验，",
             "linkText": "点击查看结果集",
-            "largeResultTips": "前端只展示5000条数据"
+            "largeResultTips": "前端只展示5000条数据",
+            "noPermission": "当前部门无权限查看结果集，请联系管理员"
           },
           "needPre": "需要先选择分类和输入用户名",
           "warning": {

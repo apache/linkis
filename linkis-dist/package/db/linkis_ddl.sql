@@ -1299,8 +1299,9 @@ CREATE TABLE `linkis_ps_job_history_diagnosis` (
   `created_time` datetime(3) DEFAULT CURRENT_TIMESTAMP(3) COMMENT 'Creation time',
   `updated_time` datetime(3) DEFAULT CURRENT_TIMESTAMP(3) COMMENT 'Update time',
   `only_read` varchar(5) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '1 just read,can not update',
+  `diagnosis_source` varchar(50) COLLATE utf8mb4_bin DEFAULT 'linkis' COMMENT 'Diagnosis source, e.g. linkis/doctoris',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `job_history_id` (`job_history_id`)
+  UNIQUE KEY `uniq_job_history_id_source` (`job_history_id`, `diagnosis_source`)
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT ='任务诊断分析表';
 
 DROP TABLE IF EXISTS `linkis_mg_gateway_ecc_userinfo`;

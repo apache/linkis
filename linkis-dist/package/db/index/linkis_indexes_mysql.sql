@@ -56,7 +56,7 @@ ALTER TABLE `linkis_ps_job_history_group_history` ADD KEY `idx_created_time` (`c
 ALTER TABLE `linkis_ps_job_history_group_history` ADD KEY `idx_submit_user` (`submit_user`);
 
 -- linkis_ps_job_history_diagnosis
-ALTER TABLE `linkis_ps_job_history_diagnosis` ADD UNIQUE KEY `job_history_id` (`job_history_id`);
+ALTER TABLE `linkis_ps_job_history_diagnosis` ADD UNIQUE KEY `uniq_job_history_id_source` (`job_history_id`, `diagnosis_source`);
 
 -- Common Lock Module Indexes
 -- linkis_ps_common_lock

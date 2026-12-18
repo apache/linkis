@@ -119,7 +119,10 @@ public class HiveMetaService extends AbstractDbMetaService<HiveConnection> {
             + absolutePath);
     BmlDownloadResponse downloadResponse = client.downloadResource(user, resourceId);
     if (downloadResponse.isSuccess()) {
-      IOUtils.copy(downloadResponse.inputStream(), new FileOutputStream(absolutePath));
+      try (java.io.InputStream in = downloadResponse.inputStream();
+          FileOutputStream out = new FileOutputStream(absolutePath)) {
+        IOUtils.copy(in, out);
+      }
       return true;
     }
     return false;

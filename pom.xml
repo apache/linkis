@@ -111,6 +111,9 @@
     <jcodings.version>1.0.56</jcodings.version>
     <joni.version>2.1.42</joni.version>
     <hadoop-hdfs-client.artifact>hadoop-hdfs</hadoop-hdfs-client.artifact>
+    <!-- Hadoop 2.x 使用 hadoop-hdfs，Hadoop 3.x 使用 hadoop-hdfs-client；
+         仅后者需要把传递依赖中的 hadoop-hdfs 排除出 public-module，默认用不会匹配任何构件的占位模式 -->
+    <hadoop-hdfs.exclude.pattern>none:none:*</hadoop-hdfs.exclude.pattern>
     <hadoop-hdfs-client-shade.version>2.7.2</hadoop-hdfs-client-shade.version>
     <zookeeper.version>3.8.4</zookeeper.version>
     <!-- hadoop 2.7 use curator 2.7.1, hadoop3.3 use curator 4.2.0-->
@@ -1588,6 +1591,7 @@
         <hadoop.version>3.3.1</hadoop.version>
         <curator.version>4.2.0</curator.version>
         <hadoop-hdfs-client.artifact>hadoop-hdfs-client</hadoop-hdfs-client.artifact>
+        <hadoop-hdfs.exclude.pattern>org.apache.hadoop:hadoop-hdfs:*</hadoop-hdfs.exclude.pattern>
       </properties>
     </profile>
     <!-- hadoop version: mvn validate -Phadoop-2.7  -->
@@ -1624,6 +1628,7 @@
         <!-- Hadoop Ecosystem -->
         <hadoop.version>3.3.4</hadoop.version>
         <hadoop-hdfs-client.artifact>hadoop-hdfs-client</hadoop-hdfs-client.artifact>
+        <hadoop-hdfs.exclude.pattern>org.apache.hadoop:hadoop-hdfs:*</hadoop-hdfs.exclude.pattern>
         <hbase.version>2.5.3</hbase.version>
         <zookeeper.version>3.9.2</zookeeper.version>
         <curator.version>4.2.0</curator.version>

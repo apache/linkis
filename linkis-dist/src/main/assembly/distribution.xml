@@ -301,8 +301,10 @@
             <useStrictFiltering>false</useStrictFiltering>
             <useTransitiveFiltering>true</useTransitiveFiltering>
             <excludes>
-                <exclude>com.fasterxml.jackson.module:jackson-module-scala_2.11:*</exclude>
-                <exclude>org.apache.hadoop:hadoop-hdfs:*</exclude>
+                <!-- jackson 排除的 scala 版本由根 pom 按 scala.binary.version 指定 -->
+                <exclude>com.fasterxml.jackson.module:${jackson.module.scala.exclude.artifactId}:*</exclude>
+                <!-- 仅 Hadoop 3.x 构建（使用 hadoop-hdfs-client）时排除传递依赖中的 hadoop-hdfs -->
+                <exclude>${hadoop-hdfs.exclude.pattern}</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>

@@ -34,7 +34,11 @@ let modules = process.env.npm_config_module || ''
 // python_module feature toggle: default enabled, use PYTHON_MODULE=false to disable
 // Usage: PYTHON_MODULE=false npm run build
 // Note: npm 7+ converts npm_config_python_module to npm_config_python-module
-const enablePythonModule = process.env.PYTHON_MODULE !== 'false' && process.env.npm_config_python_module !== 'false' && process.env.npm_config_python_module !== 'false'
+// Also honor VUE_APP_ENABLE_PYTHON_MODULE from .env (false disables the module)
+const enablePythonModule =
+  process.env.PYTHON_MODULE !== 'false' &&
+  process.env.npm_config_python_module !== 'false' &&
+  process.env.VUE_APP_ENABLE_PYTHON_MODULE !== 'false'
 if (modules) {
   modules = modules.split(',')
   Object.keys(apps).forEach(m => {

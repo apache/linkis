@@ -179,15 +179,8 @@ object JDBCMultiDatasourceParser extends Logging {
       else new util.HashMap[String, Object]()
 
     if (!paramsMap.isEmpty) {
-      val headConf = paramsMap.asScala.head
-      jdbcUrl = s"$jdbcUrl?${headConf._1}=${headConf._2}"
-      paramsMap.remove(headConf._1)
-    }
-
-    if (!paramsMap.isEmpty) {
-      val paramsJoin =
-        for ((k, v) <- paramsMap.asScala) yield s"$k=${v.toString}".toList.mkString("&")
-      jdbcUrl = s"$jdbcUrl&$paramsJoin"
+      val queryParams = paramsMap.asScala.map { case (k, v) => s"$k=$v" }.mkString("&")
+      jdbcUrl = s"$jdbcUrl?$queryParams"
     }
 
     jdbcUrl

@@ -43,6 +43,9 @@
       "defaultValue": "Default",
       "noDefaultValue": "No default value",
       "stop": "Stop",
+      "taskOverTimeTop": "TaskDuration-TOP",
+      "taskTotalNum": "TaskTotalNum",
+      "engineTotalNum": "engineTotalNum",
       "batchUnhealth": "Batch change to unhealth",
       "tip": "Tip",
       "serverTip": "No Results（resultLocation:null）",
@@ -119,7 +122,8 @@
       "resultSet": {
         "prefixText": "Because your result set is large, for a better experience, ",
         "linkText": "View result set",
-        "largeResultTips": "The front end displays only 5000 pieces of data"
+        "largeResultTips": "The front end displays only 5000 pieces of data",
+        "noPermission": "Your department is not allowed to view result sets, please contact the administrator"
       },
       "needPre": "Need to select category and input username before",
       "warning": {
@@ -240,7 +244,8 @@
             "EngineConnList": "Engine Conn List",
             "opsTool": "OPS Tool",
             "userConfig": "User Configuration",
-            "configManagement": "Configuration Management"
+            "configManagement": "Configuration Management",
+            "statisticsDashboard": "Statistics Dashboard"
           }
         }
       },

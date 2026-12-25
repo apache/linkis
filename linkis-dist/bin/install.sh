@@ -184,13 +184,14 @@ echo "[HDFS_USER_ROOT_PATH] try to create directory"
      localRootDir=$HDFS_USER_ROOT_PATH
    if [[ $HDFS_USER_ROOT_PATH == file://* ]];then
      sed -i ${txt}  "s#wds.linkis.bml.is.hdfs.*#wds.linkis.bml.is.hdfs=false#g" $common_conf
-     sed -i ${txt}  "s#\#wds.linkis.bml.local.prefix.*#wds.linkis.bml.local.prefix=$HDFS_USER_ROOT_PATH#g" $common_conf
+     sed -i ${txt}  "s#\#wds.linkis.bml.local.prefix.*#wds.linkis.bml.local.prefix=${HDFS_USER_ROOT_PATH#file://}#g" $common_conf
      localRootDir=${HDFS_USER_ROOT_PATH#file://}
      echo "[HDFS_USER_ROOT_PATH] try to create local dir,cmd is: mkdir -p $localRootDir/$deployUser"
      mkdir -p $localRootDir/$deployUser
      sudo chmod -R 775 $localRootDir/$deployUser
    elif [[ $HDFS_USER_ROOT_PATH == hdfs://* ]];then
-     sed -i ${txt}  "s#\#wds.linkis.bml.hdfs.prefix.*#wds.linkis.bml.hdfs.prefix=$HDFS_USER_ROOT_PATH#g" $common_conf
+     # strip the scheme: BML server (HdfsResourceHelper/LocalResourceHelper) prepends hdfs:// or file:// itself
+     sed -i ${txt}  "s#\#wds.linkis.bml.hdfs.prefix.*#wds.linkis.bml.hdfs.prefix=${HDFS_USER_ROOT_PATH#hdfs://}#g" $common_conf
      localRootDir=${HDFS_USER_ROOT_PATH#hdfs://}
      echo "[HDFS_USER_ROOT_PATH] try to create hdfs dir,cmd is: hdfs dfs -mkdir -p $localRootDir/$deployUser"
      hdfs dfs -mkdir -p $localRootDir/$deployUser
@@ -332,6 +333,22 @@ then
   sed -i ${txt}  "s#\#wds.linkis.spark.engine.version.*#wds.linkis.spark.engine.version=$SPARK_VERSION#g" $common_conf
 fi
 
+## linkis.spark3.engine.version must match the deployed Spark version, otherwise the
+## spark3 engine version check in the engine side will not match its default value
+## (linkis.spark3.engine.version 需要与实际部署的 Spark 版本一致，否则引擎侧版本校验会因默认值不匹配而不生效)
+spark_engine_version="$SPARK_VERSION"
+if [ "$spark_engine_version" = "" ] && [ -x "${SPARK_HOME}/bin/spark-submit" ]
+then
+  spark_engine_version=`${SPARK_HOME}/bin/spark-submit --version 2>&1 | grep -oE "version [0-9]+\.[0-9]+(\.[0-9]+)?" | head -n 1 | awk '{print $2}'`
+fi
+if [ "$spark_engine_version" != "" ]
+then
+  sed -i ${txt}  "s#^\#linkis\.spark3\.engine\.version.*#linkis.spark3.engine.version=$spark_engine_version#g" $common_conf
+  sed -i ${txt}  "s#^linkis\.spark3\.engine\.version.*#linkis.spark3.engine.version=$spark_engine_version#g" $common_conf
+  grep -q "^linkis\.spark3\.engine\.version=" $common_conf || echo "linkis.spark3.engine.version=$spark_engine_version" >> $common_conf
+  echo "spark3 engine version is set to $spark_engine_version"
+fi
+
 if [ "$HIVE_VERSION" != "" ]
 then
   sed -i ${txt}  "s#hive-3.1.3#hive-$HIVE_VERSION#g" $LINKIS_HOME/db/${dml_file_name}
@@ -442,6 +459,34 @@ else
   fi
 fi
 
+# SECURITY: Register the randomly generated tokens into linkis_mg_gateway_auth_token,
+# so that the token values written into conf files can pass gateway token auth.
+# INSERT IGNORE(mysql) / ON CONFLICT DO NOTHING(postgresql) keep re-runs idempotent.
+echo "======= SECURITY: Register generated tokens into linkis_mg_gateway_auth_token =========="
+auth_token_failed=0
+for auth_token_var in LINKIS_GATEWAY_TOKEN WS_SERVICE_TOKEN DSM_SERVICE_TOKEN DSS_SERVICE_TOKEN QUALITIS_SERVICE_TOKEN VALIDATOR_SERVICE_TOKEN CLI_SERVICE_TOKEN; do
+  auth_token_value=${!auth_token_var}
+  if [ -z "$auth_token_value" ];then
+    continue
+  fi
+  if [[ 'postgresql' = "$dbType" ]];then
+    auth_token_result=`PGPASSWORD=$PG_PASSWORD PGOPTIONS="--search_path=$PG_SCHEMA" psql -h $PG_HOST -p $PG_PORT -U $PG_USER -d $PG_DB -c "INSERT INTO linkis_mg_gateway_auth_token(token_name,legal_users,legal_hosts,business_owner,create_time,update_time,elapse_day,update_by) VALUES ('$auth_token_value','*','*','BDP',CURRENT_DATE,CURRENT_DATE,-1,'LINKIS') ON CONFLICT (token_name) DO NOTHING;" 2>&1`
+  else
+    auth_token_result=`mysql -h$MYSQL_HOST -P$MYSQL_PORT -u$MYSQL_USER -p$MYSQL_PASSWORD -D$MYSQL_DB --default-character-set=utf8 -e "INSERT IGNORE INTO linkis_mg_gateway_auth_token(token_name,legal_users,legal_hosts,business_owner,create_time,update_time,elapse_day,update_by) VALUES ('$auth_token_value','*','*','BDP',curdate(),curdate(),-1,'LINKIS');" 2>&1`
+  fi
+  if [[ $? -ne 0 || $auth_token_result =~ "ERROR" ]];then
+    auth_token_failed=$((auth_token_failed+1))
+    echo "${RED}Error${NC}: failed to register token ${auth_token_var} into linkis_mg_gateway_auth_token:"
+    echo "$auth_token_result"
+  else
+    echo "Registered token ${auth_token_var} into linkis_mg_gateway_auth_token."
+  fi
+done
+if [[ $auth_token_failed -gt 0 ]];then
+  echo "WARNING: $auth_token_failed generated token(s) failed to register, services using them may fail gateway token authentication."
+  echo "Please register them manually via admin console(basedata-manager/gateway-auth-token)."
+fi
+
 #Deal special symbol '#'
 HIVE_META_PASSWORD=$(echo ${HIVE_META_PASSWORD//'#'/'\#'})
 
@@ -466,31 +511,30 @@ fi
 
 currentTime=`date +%Y%m%d%H%M%S`
 
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.yml
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.yml
-sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.yml
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.properties 2>/dev/null || true
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.properties 2>/dev/null || true
+sed -i ${txt}  "s#^eureka.instance.metadata-map.linkis.app.version=.*#eureka.instance.metadata-map.linkis.app.version=$LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.properties 2>/dev/null || true
 
 sed -i ${txt}  "s#DISCOVERY=.*#DISCOVERY=$DISCOVERY#g" $LINKIS_HOME/sbin/common.sh
 
 if [ "$DISCOVERY" == "EUREKA" ]; then
   ##eureka
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  "s#port:.*#port: $EUREKA_PORT#g" $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-eureka.yml
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-eureka.properties
+  sed -i ${txt}  "s#^server.port=.*#server.port=$EUREKA_PORT#g" $LINKIS_HOME/conf/application-eureka.properties
 
-  ##server application.yml
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-linkis.yml
+  ##server application.properties
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-linkis.properties
 
-  sed -i ${txt}  "s#defaultZone:.*#defaultZone: $EUREKA_URL#g" $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  "s#^eureka.client.serviceUrl.defaultZone=.*#eureka.client.serviceUrl.defaultZone=$EUREKA_URL#g" $LINKIS_HOME/conf/application-engineconn.properties
 
   if [ "$EUREKA_PREFER_IP" == "true" ]; then
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-eureka.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-eureka.properties
 
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-linkis.yml
-    sed -i ${txt}  "s/# instance-id:/instance-id:/g" $LINKIS_HOME/conf/application-linkis.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-linkis.properties
+    sed -i ${txt}  "s|^#eureka.instance.instance-id=|eureka.instance.instance-id=|g" $LINKIS_HOME/conf/application-linkis.properties
 
-    sed -i ${txt}  "s/# prefer-ip-address:/prefer-ip-address:/g" $LINKIS_HOME/conf/application-engineconn.yml
-    sed -i ${txt}  "s/# instance-id:/instance-id:/g" $LINKIS_HOME/conf/application-linkis.yml
+    sed -i ${txt}  "s|^#eureka.instance.prefer-ip-address=|eureka.instance.prefer-ip-address=|g" $LINKIS_HOME/conf/application-engineconn.properties
+    sed -i ${txt}  "s|^#eureka.instance.instance-id=|eureka.instance.instance-id=|g" $LINKIS_HOME/conf/application-engineconn.properties
 
     sed -i ${txt}  "s#linkis.discovery.prefer-ip-address.*#linkis.discovery.prefer-ip-address=true#g" $common_conf
   fi
@@ -498,8 +542,11 @@ if [ "$DISCOVERY" == "EUREKA" ]; then
 fi
 
 if [ "$DISCOVERY" == "NACOS" ]; then
+  ##nacos mode still uses the yml files delivered under conf/nacos
   sed -i ${txt}  "s#server-addr:.*#server-addr: $NACOS_SERVER_ADDR#g" $LINKIS_HOME/conf/application-linkis.yml
   sed -i ${txt}  "s#server-addr:.*#server-addr: $NACOS_SERVER_ADDR#g" $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-linkis.yml
+  sed -i ${txt}  "s#linkis.app.version:.*#linkis.app.version: $LINKIS_VERSION-$currentTime#g" $LINKIS_HOME/conf/application-engineconn.yml
 
   sed -i ${txt}  "s#linkis.discovery.prefer-ip-address.*#linkis.discovery.prefer-ip-address=true#g" $common_conf
 
@@ -508,6 +555,32 @@ fi
 
 echo "update conf $common_conf"
 sed -i ${txt}  "s#wds.linkis.server.version.*#wds.linkis.server.version=$LINKIS_SERVER_VERSION#g" $common_conf
+# crypt key used by session tickets (required by ServerConfiguration)
+# priority: LINKIS_CRYPT_KEY from linkis-env.sh > existing conf value > randomly generated
+crypt_conf_key=`grep -E "^wds\.linkis\.crypt\.key=" $common_conf | cut -d'=' -f2-`
+if [ -n "$LINKIS_CRYPT_KEY" ]; then
+  crypt_key_value=$LINKIS_CRYPT_KEY
+elif [ -n "$crypt_conf_key" ]; then
+  crypt_key_value=$crypt_conf_key
+else
+  crypt_key_value=`head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32`
+  echo "WARN: wds.linkis.crypt.key auto-generated on this node, set LINKIS_CRYPT_KEY to the same value on all nodes of a cluster."
+fi
+# SECURITY: never write an empty key - retry with an alternate generator if the
+# primary pipeline failed (e.g. /dev/urandom or base64 unavailable), else abort.
+if [ -z "$crypt_key_value" ]; then
+  crypt_key_value=`head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'`
+fi
+if [ -z "$crypt_key_value" ]; then
+  echoErrMsgAndExit "generate wds.linkis.crypt.key: no random source available, please check /dev/urandom, base64, od, or set LINKIS_CRYPT_KEY in linkis-env.sh"
+fi
+sed -i ${txt}  "s#^\#wds\.linkis\.crypt\.key.*#wds.linkis.crypt.key=$crypt_key_value#g" $common_conf
+sed -i ${txt}  "s#^wds\.linkis\.crypt\.key.*#wds.linkis.crypt.key=$crypt_key_value#g" $common_conf
+grep -q "^wds\.linkis\.crypt\.key=" $common_conf || echo "wds.linkis.crypt.key=$crypt_key_value" >> $common_conf
+# SECURITY: fail fast unless an active wds.linkis.crypt.key with at least 16 chars landed in conf
+if ! grep -qE "^wds\.linkis\.crypt\.key=.{16,}" $common_conf; then
+  echoErrMsgAndExit "write wds.linkis.crypt.key into $common_conf: value missing or shorter than 16 chars"
+fi
 sed -i ${txt}  "s#wds.linkis.gateway.url.*#wds.linkis.gateway.url=http://$GATEWAY_INSTALL_IP:$GATEWAY_PORT#g" $common_conf
 sed -i ${txt}  "s#linkis.discovery.server-address.*#linkis.discovery.server-address=http://$DISCOVERY_SERVER_ADDRES#g" $common_conf
 if [[ 'postgresql' = "$dbType" ]];then
@@ -639,9 +712,9 @@ if [ "true" == "$PROMETHEUS_ENABLE" ]
 then
   echo "prometheus is enabled"
   sed -i ${txt}  "s#\#wds.linkis.prometheus.enable.*#wds.linkis.prometheus.enable=true#g" $common_conf
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-linkis.yml
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-eureka.yml
-  sed -i ${txt}  's#include: refresh,info.*#include: refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-engineconn.yml
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-linkis.properties
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-eureka.properties
+  sed -i ${txt}  's#^management.endpoints.web.exposure.include=.*#management.endpoints.web.exposure.include=refresh,info,health,metrics,prometheus#g' $LINKIS_HOME/conf/application-engineconn.properties
 fi
 
 echo "preveliges linkis command shells"

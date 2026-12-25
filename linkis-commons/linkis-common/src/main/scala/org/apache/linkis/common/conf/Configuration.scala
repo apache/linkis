@@ -194,8 +194,15 @@ object Configuration extends Logging {
   }
 
   def canResultSetByDepartment(departmentId: String): Boolean = {
-    val jobResultLimit = JOB_RESULT_DEPARTMENT_LIMIT.getHotValue.split(",")
-    !jobResultLimit.exists(departmentId.equalsIgnoreCase)
+    if (StringUtils.isBlank(departmentId)) {
+      true
+    } else {
+      val jobResultLimit = JOB_RESULT_DEPARTMENT_LIMIT.getHotValue
+        .split(",")
+        .map(_.trim)
+        .filter(_.nonEmpty)
+      !jobResultLimit.exists(_.equalsIgnoreCase(departmentId.trim))
+    }
   }
 
 }

@@ -242,9 +242,11 @@ public class UDFServiceImpl implements UDFService {
       throw new UDFException(
           "The path: " + path + " of udf is error, '..' is not allowed.(udf的路径错误)");
     }
+    FsPath fsPath;
     String normalizedPath;
     try {
-      normalizedPath = new FsPath(path).getPath();
+      fsPath = new FsPath(path);
+      normalizedPath = fsPath.getPath();
     } catch (Exception e) {
       throw new UDFException("The path: " + path + " of udf is error: " + e.getMessage());
     }
@@ -252,6 +254,8 @@ public class UDFServiceImpl implements UDFService {
       throw new UDFException(
           "The path: " + path + " of udf is error. Please rename it and rebuild it.(udf的路径错误)");
     }
+    // udf 路径与允许根必须属于同一类文件系统，禁止 file:// 路径借 HDFS 允许根通过校验
+    String pathFsType = fsPath.getFsType();
 
     List<String> allowedRoots = new ArrayList<>();
     allowedRoots.add(UdfConfiguration.UDF_TMP_PATH().getValue());
@@ -274,13 +278,19 @@ public class UDFServiceImpl implements UDFService {
       if (StringUtils.isBlank(root)) {
         continue;
       }
+      FsPath rootPath;
       String normalizedRoot;
       try {
-        normalizedRoot = new FsPath(root.trim()).getPath();
+        rootPath = new FsPath(root.trim());
+        normalizedRoot = rootPath.getPath();
       } catch (Exception e) {
         continue;
       }
       if (StringUtils.isBlank(normalizedRoot)) {
+        continue;
+      }
+      // 仅同类文件系统可比较：hdfs:///tmp 与 hdfs://nn:8020/tmp 指向同一 HDFS 路径（authority 不参与比较）
+      if (!pathFsType.equalsIgnoreCase(rootPath.getFsType())) {
         continue;
       }
       if (!normalizedRoot.endsWith("/")) {

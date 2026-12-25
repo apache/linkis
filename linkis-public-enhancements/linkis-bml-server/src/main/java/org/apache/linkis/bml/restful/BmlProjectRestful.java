@@ -17,6 +17,7 @@
 
 package org.apache.linkis.bml.restful;
 
+import org.apache.linkis.bml.common.BmlPermissionDeniedException;
 import org.apache.linkis.bml.common.BmlProjectNoEditException;
 import org.apache.linkis.bml.common.BmlQueryFailException;
 import org.apache.linkis.bml.common.BmlServerParaErrorException;
@@ -57,6 +58,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static org.apache.linkis.bml.errorcode.BmlServerErrorCodeSummary.FAILED_DOWNLOAD_RESOURCE;
+import static org.apache.linkis.bml.errorcode.BmlServerErrorCodeSummary.NOT_HAVE_PERMISSION;
 
 @Api(tags = "bml(bigdata material library) project opreation")
 @RequestMapping(path = "/bml")
@@ -316,7 +318,12 @@ public class BmlProjectRestful {
             "downloadShareResource,resourceId:{0},version:{1}", resourceId, version));
     try {
       String projectName = bmlProjectService.getProjectNameByResourceId(resourceId);
-      if (!bmlProjectService.checkAccessPriv(projectName, user)) {
+      // A blank project name means the resource is not attached to any BML project (e.g. the
+      // EngineConn plugin materials uploaded by the manager). Such resources are shared by
+      // resourceId and have no project ACL to check, so only enforce the project ACL when the
+      // resource is actually bound to a project.
+      if (StringUtils.isNotBlank(projectName)
+          && !bmlProjectService.checkAccessPriv(projectName, user)) {
         LOGGER.error(
             "{} does not have view privileges on project {}. Download resource failed({} 对工程 {} 没有查看权限, 下载资源失败)",
             user,
@@ -449,7 +456,16 @@ public class BmlProjectRestful {
               + projectName
               + " 的 owner,无权操作)");
     }
-    bmlProjectService.attach(projectName, resourceId);
+    // 仅资源 owner 可将资源挂入项目，避免项目 owner 借 attach 挂入他人私有资源后经共享下载读取
+    if (!resourceService.checkAuthority(username, resourceId)) {
+      LOGGER.error(
+          "{} is not the owner of resource {}, attaching it to project {} is refused",
+          username,
+          resourceId,
+          projectName);
+      throw new BmlPermissionDeniedException(NOT_HAVE_PERMISSION.getErrorDesc());
+    }
+    bmlProjectService.attach(username, projectName, resourceId);
     return Message.ok("attach resource and project ok");
   }
 

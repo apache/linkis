@@ -47,4 +47,15 @@ class SSOUtilsTest {
     Assertions.assertNotNull(decryptPwd)
   }
 
+  @Test
+  @DisplayName("requireSessionMapInFallbackDefaultTest")
+  def requireSessionMapInFallbackDefaultTest(): Unit = {
+    // ignore-timeout 回退默认必须校验服务端会话表，防止登出票据重放与伪造票据
+    val field = SSOUtils.getClass.getDeclaredFields
+      .find(_.getName.contains("requireSessionMapInFallback"))
+      .getOrElse(throw new IllegalStateException("requireSessionMapInFallback not found"))
+    field.setAccessible(true)
+    Assertions.assertTrue(field.get(SSOUtils).asInstanceOf[java.lang.Boolean].booleanValue())
+  }
+
 }

@@ -189,6 +189,11 @@ abstract class AbstractUserRestful extends UserRestful with Logging {
       message.data("publicKey", RSAUtils.getDefaultPublicKey())
     }
     message.data("enableLoginEncrypt", GatewayConfiguration.LOGIN_ENCRYPT_ENABLE.getValue)
+    // Expose the prohibit-login switch and system user prefixes to the web console, so the
+    // frontend validation stays in sync with the gateway config without a frontend rebuild.
+    // Older frontends simply ignore these extra fields.
+    message.data("prohibitLoginSwitch", GatewayConfiguration.PROHIBIT_LOGIN_SWITCH.getValue)
+    message.data("prohibitLoginPrefix", PROHIBIT_LOGIN_PREFIX)
     message
   }
 

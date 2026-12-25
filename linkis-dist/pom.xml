@@ -161,11 +161,12 @@
     <!-- 显式引入正确的 scala/hadoop 依赖，覆盖传递依赖中的错误版本 -->
     <dependency>
       <groupId>com.fasterxml.jackson.module</groupId>
-      <artifactId>jackson-module-scala_2.12</artifactId>
+      <artifactId>jackson-module-scala_${scala.binary.version}</artifactId>
     </dependency>
+    <!-- Hadoop 2.x 为 hadoop-hdfs，Hadoop 3.x 为 hadoop-hdfs-client，避免默认 profile 解析不存在的 hadoop-hdfs-client:2.7.2 -->
     <dependency>
       <groupId>org.apache.hadoop</groupId>
-      <artifactId>hadoop-hdfs-client</artifactId>
+      <artifactId>${hadoop-hdfs-client.artifact}</artifactId>
       <version>${hadoop.version}</version>
     </dependency>
     <!-- Eureka Client 依赖 commons-lang 2.x 的 ExceptionUtils -->

@@ -36,6 +36,8 @@ import org.apache.linkis.manager.label.constant.LabelKeyConstant
 import org.apache.linkis.protocol.utils.TaskUtils
 import org.apache.linkis.ujes.client.exception.UJESJobException
 
+import org.apache.commons.lang3.StringUtils
+
 import java.io.ByteArrayInputStream
 import java.util
 
@@ -158,28 +160,38 @@ object SimpleOnceJobBuilder {
   def getBmlClient(clientConfig: DWSClientConfig): BmlClient = {
     if (bmlClient == null) synchronized {
       if (bmlClient == null) {
-        val newClientConfig = DWSClientConfigBuilder
-          .newBuilder()
-          .addServerUrl(clientConfig.getServerUrl)
-          .connectionTimeout(clientConfig.getConnectTimeout)
-          .discoveryEnabled(clientConfig.isDiscoveryEnabled)
-          .loadbalancerEnabled(clientConfig.isLoadbalancerEnabled)
-          .maxConnectionSize(clientConfig.getMaxConnection)
-          .retryEnabled(clientConfig.isRetryEnabled)
-          .setRetryHandler(clientConfig.getRetryHandler)
-          .readTimeout(
-            clientConfig.getReadTimeout
-          ) // We think 90s is enough, if SocketTimeoutException is throw, just set a new clientConfig to modify it.
-          .setAuthenticationStrategy(new TokenAuthenticationStrategy())
-          .setAuthTokenKey(TokenAuthenticationStrategy.TOKEN_KEY)
-          .setAuthTokenValue(LINKIS_TOKEN.getValue)
-          .setDWSVersion(clientConfig.getDWSVersion)
-          .build()
+        val newClientConfig = createBmlClientConfig(clientConfig)
         bmlClient = BmlClientFactory.createBmlClient(newClientConfig)
         Utils.addShutdownHook(() => bmlClient.close())
       }
     }
     bmlClient
+  }
+
+  def createBmlClientConfig(clientConfig: DWSClientConfig): DWSClientConfig = {
+    // Reuse the token from the client config (e.g. the token configured for linkis-cli),
+    // and only fall back to wds.linkis.token when it is not provided.
+    val authTokenValue =
+      Option(clientConfig.getAuthTokenValue)
+        .filter(StringUtils.isNotBlank)
+        .getOrElse(LINKIS_TOKEN.getValue)
+    DWSClientConfigBuilder
+      .newBuilder()
+      .addServerUrl(clientConfig.getServerUrl)
+      .connectionTimeout(clientConfig.getConnectTimeout)
+      .discoveryEnabled(clientConfig.isDiscoveryEnabled)
+      .loadbalancerEnabled(clientConfig.isLoadbalancerEnabled)
+      .maxConnectionSize(clientConfig.getMaxConnection)
+      .retryEnabled(clientConfig.isRetryEnabled)
+      .setRetryHandler(clientConfig.getRetryHandler)
+      .readTimeout(
+        clientConfig.getReadTimeout
+      ) // We think 90s is enough, if SocketTimeoutException is throw, just set a new clientConfig to modify it.
+      .setAuthenticationStrategy(new TokenAuthenticationStrategy())
+      .setAuthTokenKey(TokenAuthenticationStrategy.TOKEN_KEY)
+      .setAuthTokenValue(authTokenValue)
+      .setDWSVersion(clientConfig.getDWSVersion)
+      .build()
   }
 
   def getLinkisManagerClient: LinkisManagerClient = {

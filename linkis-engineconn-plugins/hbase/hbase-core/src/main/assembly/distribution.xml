@@ -124,7 +124,30 @@
                 <exclude>org.apache.logging.log4j:log4j-core:jar</exclude>
                 <exclude>org.apache.logging.log4j:log4j-jul:jar</exclude>
                 <exclude>org.apache.logging.log4j:log4j-slf4j-impl:jar</exclude>
-<!--                <exclude>log4j:log4j:jar</exclude>-->
+                <exclude>log4j:log4j:jar</exclude>
+                <!-- 排除 zookeeper 传递引入的 logback 与 log4j1 桥接，避免 EngineConn 启动时
+                     Spring Boot 选中 Logback 去解析 log4j2.xml 导致启动失败 -->
+                <exclude>ch.qos.logback:logback-classic:jar</exclude>
+                <exclude>ch.qos.logback:logback-core:jar</exclude>
+                <exclude>org.slf4j:slf4j-reload4j:jar</exclude>
+                <exclude>org.slf4j:slf4j-log4j12:jar</exclude>
+                <!-- slf4j-api 由 public-module 统一提供，避免引擎 lib 内出现重复 API -->
+                <exclude>org.slf4j:slf4j-api:jar</exclude>
+                <!-- hadoop 相关 jar（含 hadoop-yarn / mapreduce / common）由 public-module 统一提供，
+                     避免 hbase-client 传递进来的 hadoop 2.7.x 与 public-module 的 hadoop 3.x 混用 -->
+                <exclude>org.apache.hadoop:hadoop-*:jar</exclude>
+                <!-- hbase-server 仅用于内嵌 hbase shell（hbase-ruby 依赖 RegionSplitter 等类），
+                     排除其 web/servlet/异步日志等服务器侧传递依赖，只保留 hbase 自身模块 -->
+                <exclude>javax.servlet:javax.servlet-api:jar</exclude>
+                <exclude>javax.servlet.jsp:javax.servlet.jsp-api:jar</exclude>
+                <exclude>org.glassfish.web:javax.servlet.jsp:jar</exclude>
+                <exclude>org.jamon:jamon-runtime:jar</exclude>
+                <exclude>com.google.protobuf:protobuf-java:jar</exclude>
+                <exclude>org.agrona:agrona:jar</exclude>
+                <exclude>com.lmax:disruptor:jar</exclude>
+                <exclude>com.github.ben-manes.caffeine:caffeine:jar</exclude>
+                <exclude>com.github.stephenc.findbugs:findbugs-annotations:jar</exclude>
+                <exclude>org.apache.commons:commons-crypto:jar</exclude>
                 <exclude>org.aspectj:aspectjweaver:jar</exclude>
                 <exclude>org.bouncycastle:bcpkix-jdk18on:jar</exclude>
                 <exclude>org.bouncycastle:bcprov-jdk18on:jar</exclude>

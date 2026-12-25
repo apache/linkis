@@ -301,8 +301,14 @@
             <useStrictFiltering>false</useStrictFiltering>
             <useTransitiveFiltering>true</useTransitiveFiltering>
             <excludes>
-                <exclude>com.fasterxml.jackson.module:jackson-module-scala_2.11:*</exclude>
-                <exclude>org.apache.hadoop:hadoop-hdfs:*</exclude>
+                <!-- jackson 排除的 scala 版本由根 pom 按 scala.binary.version 指定 -->
+                <exclude>com.fasterxml.jackson.module:${jackson.module.scala.exclude.artifactId}:*</exclude>
+                <!-- 仅 Hadoop 3.x 构建（使用 hadoop-hdfs-client）时排除传递依赖中的 hadoop-hdfs -->
+                <exclude>${hadoop-hdfs.exclude.pattern}</exclude>
+                <!-- Hadoop 3.3.x 传递引入的 log4j1 实现会与 log4j-slf4j-impl 形成 SLF4J 双绑定，
+                     public-module 统一使用 log4j2，故排除 -->
+                <exclude>org.slf4j:slf4j-reload4j:jar</exclude>
+                <exclude>ch.qos.reload4j:reload4j:jar</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>

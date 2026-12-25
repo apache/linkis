@@ -36,6 +36,14 @@
             <unpack>false</unpack>
             <useStrictFiltering>false</useStrictFiltering>
             <useTransitiveFiltering>true</useTransitiveFiltering>
+            <excludes>
+                <!--
+                  Different Scala binaries of jackson-module-scala are not compatible.
+                  Only keep the one matching the current scala.binary.version, otherwise
+                  the engine fails with NoSuchMethodError: scala.Predef$.refArrayOps.
+                -->
+                <exclude>com.fasterxml.jackson.module:${jackson.module.scala.exclude.artifactId}:jar</exclude>
+            </excludes>
 
         </dependencySet>
     </dependencySets>

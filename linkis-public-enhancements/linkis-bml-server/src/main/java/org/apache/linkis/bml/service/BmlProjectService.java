@@ -48,6 +48,8 @@ public interface BmlProjectService {
 
   void attach(String projectName, String resourceId);
 
+  void attach(String username, String projectName, String resourceId);
+
   void updateProjectUsers(
       String username, String projectName, List<String> editUsers, List<String> accessUsers);
 }

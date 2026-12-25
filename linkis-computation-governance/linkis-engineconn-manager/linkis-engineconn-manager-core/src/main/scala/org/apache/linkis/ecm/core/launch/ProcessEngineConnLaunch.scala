@@ -277,7 +277,11 @@ trait ProcessEngineConnLaunch extends EngineConnLaunch with Logging {
     val engineTypeLabel = LabelUtil.getEngineTypeLabel(request.labels)
     if (engineTypeLabel.getEngineType.equals(EngineType.SPARK.toString)) {
       val (sparkHome, sparkCmd, sparkEnginePath, sparkConfig) =
-        if (engineTypeLabel.getVersion.contains(LabelCommonConfig.SPARK3_ENGINE_VERSION.getValue)) {
+        if (
+            engineTypeLabel.getVersion.contains(
+              LabelCommonConfig.SPARK3_ENGINE_VERSION.defaultValue
+            )
+        ) {
           (
             LabelCommonConfig.SPARK3_ENGINE_HOME.getValue,
             LabelCommonConfig.SPARK3_ENGINE_CMD.getValue,

@@ -32,8 +32,10 @@ object UdfConfiguration {
   val UDF_SHARE_PATH = CommonVars("wds.linkis.udf.share.path", "/mnt/bdap/udf/")
   val UDF_SHARE_PROXY_USER = CommonVars("wds.linkis.udf.share.proxy.user", "hadoop")
 
-  // Extra local roots (comma separated) that udf path is allowed to be read from
-  val UDF_LOCAL_ALLOWED_ROOT = CommonVars("wds.linkis.filesystem.root.path", "file:///tmp/linkis/")
+  // Extra local roots (comma separated) that udf path is allowed to be read from, empty by
+  // default. Keep it as an independent key instead of reusing the workspace root, because the
+  // workspace root is shared by all users.
+  val UDF_LOCAL_ALLOWED_ROOT = CommonVars("wds.linkis.udf.local.allowed.root", "")
   // HDFS root of user udf, the actual allowed root is <hdfs root>/<user>/
   val UDF_HDFS_ROOT = CommonVars("wds.linkis.filesystem.hdfs.root.path", "hdfs:///tmp/")
 

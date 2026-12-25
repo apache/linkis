@@ -192,7 +192,7 @@ object SSOUtils extends Logging {
   // session maps: set linkis.security.ignore.timeout.require.session.map=false
   // to restore the old behavior (skip session map check in fallback).
   private val requireSessionMapInFallback: Boolean =
-    CommonVars("linkis.security.ignore.timeout.require.session.map", "false").getValue.toBoolean
+    CommonVars("linkis.security.ignore.timeout.require.session.map", "true").getValue.toBoolean
 
   private[security] def getLoginUserIgnoreTimeout(
       getUserTicketId: String => Option[String]

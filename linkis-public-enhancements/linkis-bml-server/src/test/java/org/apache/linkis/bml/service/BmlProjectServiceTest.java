@@ -17,6 +17,7 @@
 
 package org.apache.linkis.bml.service;
 
+import org.apache.linkis.bml.common.BmlProjectNoEditException;
 import org.apache.linkis.bml.dao.BmlProjectDao;
 import org.apache.linkis.bml.entity.BmlProject;
 import org.apache.linkis.bml.service.impl.BmlProjectServiceImpl;
@@ -33,6 +34,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** BmlProjectServiceImpl Tester */
@@ -160,7 +162,53 @@ public class BmlProjectServiceTest {
     editUsers.add("test1");
     List<String> accessUsers = new ArrayList<>();
     accessUsers.add("test2");
+    BmlProject bmlProject = addBmlProject();
+    bmlProject.setCreator(username);
+    Mockito.when(bmlProjectDao.getBmlProject(projectName)).thenReturn(bmlProject);
     Mockito.when(bmlProjectDao.getProjectIdByName(projectName)).thenReturn(1);
     bmlProjectService.updateProjectUsers(username, projectName, editUsers, accessUsers);
+    Mockito.verify(bmlProjectDao).deleteAllPriv(1);
+  }
+
+  @Test
+  public void testUpdateProjectUsersByNonOwnerIsRejected() throws Exception {
+    String projectName = "testName";
+    BmlProject bmlProject = addBmlProject();
+    bmlProject.setCreator("ownerUser");
+    Mockito.when(bmlProjectDao.getBmlProject(projectName)).thenReturn(bmlProject);
+    List<String> editUsers = new ArrayList<>();
+    List<String> accessUsers = new ArrayList<>();
+    assertThrows(
+        BmlProjectNoEditException.class,
+        () ->
+            bmlProjectService.updateProjectUsers("intruder", projectName, editUsers, accessUsers));
+    Mockito.verify(bmlProjectDao, Mockito.never()).deleteAllPriv(Mockito.anyInt());
+  }
+
+  @Test
+  public void testAttachWithCallerIdentity() throws Exception {
+    String projectName = "testName";
+    String resourceId = "123";
+    BmlProject bmlProject = addBmlProject();
+    bmlProject.setCreator("ownerUser");
+    Mockito.when(bmlProjectDao.getBmlProject(projectName)).thenReturn(bmlProject);
+    Mockito.when(bmlProjectDao.getProjectIdByName(projectName)).thenReturn(1);
+    Mockito.when(bmlProjectDao.checkIfExists(1, resourceId)).thenReturn(0);
+    bmlProjectService.attach("ownerUser", projectName, resourceId);
+    Mockito.verify(bmlProjectDao).attachResourceAndProject(1, resourceId);
+  }
+
+  @Test
+  public void testAttachByNonOwnerIsRejected() throws Exception {
+    String projectName = "testName";
+    String resourceId = "123";
+    BmlProject bmlProject = addBmlProject();
+    bmlProject.setCreator("ownerUser");
+    Mockito.when(bmlProjectDao.getBmlProject(projectName)).thenReturn(bmlProject);
+    assertThrows(
+        BmlProjectNoEditException.class,
+        () -> bmlProjectService.attach("intruder", projectName, resourceId));
+    Mockito.verify(bmlProjectDao, Mockito.never())
+        .attachResourceAndProject(Mockito.anyInt(), Mockito.anyString());
   }
 }

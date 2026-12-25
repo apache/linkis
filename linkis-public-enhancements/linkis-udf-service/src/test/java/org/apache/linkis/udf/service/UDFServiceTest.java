@@ -23,11 +23,14 @@ import org.apache.linkis.udf.dao.UDFTreeDao;
 import org.apache.linkis.udf.dao.UDFVersionDao;
 import org.apache.linkis.udf.entity.UDFInfo;
 import org.apache.linkis.udf.entity.UDFVersion;
+import org.apache.linkis.udf.excepiton.UDFException;
 import org.apache.linkis.udf.service.impl.UDFServiceImpl;
 import org.apache.linkis.udf.vo.UDFAddVo;
 import org.apache.linkis.udf.vo.UDFInfoVo;
 import org.apache.linkis.udf.vo.UDFVersionVo;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.*;
 
 import com.github.pagehelper.PageInfo;
@@ -247,5 +250,52 @@ public class UDFServiceTest {
           List<UDFInfoVo> udfs = udfServiceImpl.getAllUDFSByUserName("hadoop");
           Assertions.assertTrue(udfs.size() == 0);
         });
+  }
+
+  private void invokeValidateUdfPath(String userName, String path) throws Exception {
+    Method method =
+        UDFServiceImpl.class.getDeclaredMethod("validateUdfPath", String.class, String.class);
+    method.setAccessible(true);
+    try {
+      method.invoke(udfServiceImpl, userName, path);
+    } catch (InvocationTargetException e) {
+      throw (Exception) e.getCause();
+    }
+  }
+
+  private void assertPathAllowed(String userName, String path) throws Exception {
+    invokeValidateUdfPath(userName, path);
+  }
+
+  private void assertPathRejected(String userName, String path) throws Exception {
+    try {
+      invokeValidateUdfPath(userName, path);
+      Assertions.fail("udf path should be rejected: " + path);
+    } catch (UDFException e) {
+      LOG.info("path {} rejected as expected: {}", path, e.getMessage());
+    }
+  }
+
+  @Test
+  @DisplayName("validateUdfPathTest")
+  public void validateUdfPathTest() {
+    Assertions.assertAll(
+        // 允许根内的合法路径
+        () -> assertPathAllowed("hadoop", "/tmp/udf/test.py"),
+        () -> assertPathAllowed("hadoop", "/mnt/bdap/udf/share.py"),
+        () -> assertPathAllowed("hadoop", "hdfs:///tmp/hadoop/udf.py"),
+        // 同一 HDFS 路径的 authority 写法不应被误拦
+        () -> assertPathAllowed("hadoop", "hdfs://nn:8020/tmp/hadoop/udf.py"),
+        // 路径穿越与系统路径
+        () -> assertPathRejected("hadoop", "/tmp/udf/../../etc/passwd"),
+        () -> assertPathRejected("hadoop", "/etc/passwd"),
+        () -> assertPathRejected("hadoop", ""),
+        // 他人的 HDFS 用户根
+        () -> assertPathRejected("hadoop", "hdfs:///tmp/alice/udf.py"),
+        // 工作空间根（全体用户共享）不再作为 UDF 允许根
+        () -> assertPathRejected("hadoop", "file:///tmp/linkis/alice/udf.py"),
+        // file:// 不得伪装命中 HDFS 用户根
+        () -> assertPathRejected("hadoop", "file:///tmp/hadoop/udf.py"),
+        () -> assertPathRejected("hadoop", "/tmp/hadoop/udf.py"));
   }
 }

@@ -94,6 +94,11 @@ SPARK_CONF_DIR=/appcom/config/spark-config
 
 
 ## Engine version conf
+## SPARK_VERSION is also written to linkis.spark3.engine.version during install, so that the
+## spark3 engine version keeps the same as the deployed Spark version. If it is not set here,
+## the install script tries to detect it from ${SPARK_HOME}/bin/spark-submit --version.
+## (SPARK_VERSION 安装时会同步写入 linkis.spark3.engine.version，使其与实际部署的 Spark 版本一致；
+##  未在此配置时，安装脚本会尝试从 ${SPARK_HOME}/bin/spark-submit --version 探测)
 #SPARK_VERSION
 #SPARK_VERSION=3.2.1
 

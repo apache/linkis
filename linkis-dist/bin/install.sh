@@ -333,6 +333,22 @@ then
   sed -i ${txt}  "s#\#wds.linkis.spark.engine.version.*#wds.linkis.spark.engine.version=$SPARK_VERSION#g" $common_conf
 fi
 
+## linkis.spark3.engine.version must match the deployed Spark version, otherwise the
+## spark3 engine version check in the engine side will not match its default value
+## (linkis.spark3.engine.version 需要与实际部署的 Spark 版本一致，否则引擎侧版本校验会因默认值不匹配而不生效)
+spark_engine_version="$SPARK_VERSION"
+if [ "$spark_engine_version" = "" ] && [ -x "${SPARK_HOME}/bin/spark-submit" ]
+then
+  spark_engine_version=`${SPARK_HOME}/bin/spark-submit --version 2>&1 | grep -oE "version [0-9]+\.[0-9]+(\.[0-9]+)?" | head -n 1 | awk '{print $2}'`
+fi
+if [ "$spark_engine_version" != "" ]
+then
+  sed -i ${txt}  "s#^\#linkis\.spark3\.engine\.version.*#linkis.spark3.engine.version=$spark_engine_version#g" $common_conf
+  sed -i ${txt}  "s#^linkis\.spark3\.engine\.version.*#linkis.spark3.engine.version=$spark_engine_version#g" $common_conf
+  grep -q "^linkis\.spark3\.engine\.version=" $common_conf || echo "linkis.spark3.engine.version=$spark_engine_version" >> $common_conf
+  echo "spark3 engine version is set to $spark_engine_version"
+fi
+
 if [ "$HIVE_VERSION" != "" ]
 then
   sed -i ${txt}  "s#hive-3.1.3#hive-$HIVE_VERSION#g" $LINKIS_HOME/db/${dml_file_name}

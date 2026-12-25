@@ -270,6 +270,7 @@ data:
 
     ##engine Version
     #wds.linkis.spark.engine.version=
+    #linkis.spark3.engine.version=
     #wds.linkis.hive.engine.version=
     #wds.linkis.python.engine.version=
     #LinkisHome

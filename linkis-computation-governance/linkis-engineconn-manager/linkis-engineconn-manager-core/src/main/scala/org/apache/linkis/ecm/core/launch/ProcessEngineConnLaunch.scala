@@ -258,7 +258,7 @@ trait ProcessEngineConnLaunch extends EngineConnLaunch with Logging {
   protected def prepareCommand(): Unit = {
     processBuilder = newProcessEngineConnCommandBuilder()
     initializeEnv()
-    // TODO env需要考虑顺序问题
+    // TODO the order of env must be considered(env 需要考虑顺序问题)
     val classPath = request.environment.remove(CLASSPATH.toString)
     request.environment.asScala.foreach { case (k, v) =>
       val value = v.replaceAll(CLASS_PATH_SEPARATOR, File.pathSeparator)
@@ -273,7 +273,8 @@ trait ProcessEngineConnLaunch extends EngineConnLaunch with Logging {
     )
 
     var engineConnEnvKeys = request.environment.remove(ENGINECONN_ENVKEYS.toString)
-    //  处理spark环境问题，兼容spark切换spark-cmd后spark2能正常使用
+    //  Handle the spark environment issue so that spark2 still works after spark is switched to
+    //  spark-cmd(处理 spark 环境问题，兼容 spark 切换 spark-cmd 后 spark2 能正常使用)
     val engineTypeLabel = LabelUtil.getEngineTypeLabel(request.labels)
     if (engineTypeLabel.getEngineType.equals(EngineType.SPARK.toString)) {
       val (sparkHome, sparkCmd, sparkEnginePath, sparkConfig) =

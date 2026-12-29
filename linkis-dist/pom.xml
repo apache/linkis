@@ -158,12 +158,14 @@
       <artifactId>commons-beanutils</artifactId>
     </dependency>
 
-    <!-- 显式引入正确的 scala/hadoop 依赖，覆盖传递依赖中的错误版本 -->
+    <!-- Explicitly declare the correct scala/hadoop dependencies to override the wrong versions in
+         the transitive dependencies(显式引入正确的 scala/hadoop 依赖，覆盖传递依赖中的错误版本) -->
     <dependency>
       <groupId>com.fasterxml.jackson.module</groupId>
       <artifactId>jackson-module-scala_${scala.binary.version}</artifactId>
     </dependency>
-    <!-- Hadoop 2.x 为 hadoop-hdfs，Hadoop 3.x 为 hadoop-hdfs-client，避免默认 profile 解析不存在的 hadoop-hdfs-client:2.7.2 -->
+    <!-- Hadoop 2.x uses hadoop-hdfs while Hadoop 3.x uses hadoop-hdfs-client, which avoids resolving
+         a non-existent hadoop-hdfs-client:2.7.2 under the default profile(Hadoop 2.x 为 hadoop-hdfs，Hadoop 3.x 为 hadoop-hdfs-client，避免默认 profile 解析不存在的 hadoop-hdfs-client:2.7.2) -->
     <dependency>
       <groupId>org.apache.hadoop</groupId>
       <artifactId>${hadoop-hdfs-client.artifact}</artifactId>

@@ -111,8 +111,10 @@
     <jcodings.version>1.0.56</jcodings.version>
     <joni.version>2.1.42</joni.version>
     <hadoop-hdfs-client.artifact>hadoop-hdfs</hadoop-hdfs-client.artifact>
-    <!-- Hadoop 2.x 使用 hadoop-hdfs，Hadoop 3.x 使用 hadoop-hdfs-client；
-         仅后者需要把传递依赖中的 hadoop-hdfs 排除出 public-module，默认用不会匹配任何构件的占位模式 -->
+    <!-- Hadoop 2.x uses hadoop-hdfs while Hadoop 3.x uses hadoop-hdfs-client; only the latter needs
+         hadoop-hdfs to be excluded from the transitive dependencies of public-module, and the default
+         placeholder pattern matches no artifact(Hadoop 2.x 使用 hadoop-hdfs，Hadoop 3.x 使用 hadoop-hdfs-client；
+         仅后者需要把传递依赖中的 hadoop-hdfs 排除出 public-module，默认用不会匹配任何构件的占位模式) -->
     <hadoop-hdfs.exclude.pattern>none:none:*</hadoop-hdfs.exclude.pattern>
     <hadoop-hdfs-client-shade.version>2.7.2</hadoop-hdfs-client-shade.version>
     <zookeeper.version>3.8.4</zookeeper.version>

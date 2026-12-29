@@ -40,7 +40,9 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** BmlProjectRestful attach 入口鉴权测试 */
+/**
+ * Authentication tests for the attach entry of BmlProjectRestful(BmlProjectRestful attach 入口鉴权测试)
+ */
 @ExtendWith(MockitoExtension.class)
 public class BmlProjectRestfulTest {
 

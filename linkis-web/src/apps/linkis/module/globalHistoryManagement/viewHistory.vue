@@ -131,14 +131,14 @@ export default {
     let engineInstance = this.$route.query.engineInstance
 
     const engineLogOnlyAdminEnable = storage.get('engineLogOnlyAdminEnable')
-    // 仅管理员可以查看引擎日志
+    // Only administrators can view engine logs(仅管理员可以查看引擎日志)
     const isAdminShowEngineLog = !engineLogOnlyAdminEnable || (engineLogOnlyAdminEnable && (storage.get('isLogAdmin') || storage.get('isLogHistoryAdmin') || storage.get('isLogDeptAdmin')))
     let taskID = this.$route.query.taskID
     await this.initHistory(taskID);
     if(engineInstance && isAdminShowEngineLog) {
       let hasEngine = (!!this.jobhistoryTask.ticketId && !!this.jobhistoryTask.ecmInstance && !!this.jobhistoryTask.engineInstance && !!this.jobhistoryTask.engineLogPath);
       if(!hasEngine){
-        // 可能是因为老数据在get里面没有 再查一下ecrHistoryList试试
+        // The old data may not exist in the get result, so try ecrHistoryList again(可能是因为老数据在 get 里面没有，再查一下 ecrHistoryList 试试)
         let url = '/linkisManager/ecinfo/ecrHistoryList?';
         const endDate = new Date();
         const startDate = new Date();

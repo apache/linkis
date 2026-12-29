@@ -456,7 +456,9 @@ public class BmlProjectRestful {
               + projectName
               + " 的 owner,无权操作)");
     }
-    // 仅资源 owner 可将资源挂入项目，避免项目 owner 借 attach 挂入他人私有资源后经共享下载读取
+    // Only the resource owner can attach the resource to a project, which prevents a project owner
+    // from attaching another user's private resource via attach and then reading it through shared
+    // download(仅资源 owner 可将资源挂入项目，避免项目 owner 借 attach 挂入他人私有资源后经共享下载读取)
     if (!resourceService.checkAuthority(username, resourceId)) {
       LOGGER.error(
           "{} is not the owner of resource {}, attaching it to project {} is refused",

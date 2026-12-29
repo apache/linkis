@@ -59,7 +59,7 @@ public class BmlProjectServiceImpl implements BmlProjectService {
     bmlProject.setEnabled(1);
     bmlProject.setSystem("dss");
     bmlProjectDao.createNewProject(bmlProject);
-    // 2 将用户和工程绑定
+    // 2 Bind the user to the project(将用户和工程绑定)
     if (!editUsers.contains(creator)) {
       editUsers.add(creator);
     }
@@ -161,7 +161,8 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   @Override
   @Transactional(rollbackFor = Exception.class)
   public void attach(String projectName, String resourceId) {
-    // 旧签名保留兼容（内部调用方已完成鉴权），委托到带调用者身份的重载
+    // Keep the legacy signature for compatibility (the internal callers have already authenticated)
+    // and delegate to the overload carrying the caller identity(旧签名保留兼容（内部调用方已完成鉴权），委托到带调用者身份的重载)
     attach(null, projectName, resourceId);
   }
 

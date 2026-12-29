@@ -48,8 +48,9 @@ export default {
     }
   },
   async mounted() {
-    // iframe 跨域时 onerror 不会触发，先用同源 HEAD 请求探测子应用是否已部署，
-    // 避免子应用缺失时整页纯白、无任何提示。
+    // A cross-origin iframe does not trigger onerror, so a same-origin HEAD request is used first
+    // to probe whether the sub-application is deployed, avoiding a blank page without any hint when
+    // the sub-application is missing(iframe 跨域时 onerror 不会触发，先用同源 HEAD 请求探测子应用是否已部署，避免子应用缺失时整页纯白、无任何提示。)
     try {
       const res = await fetch('./dist/index.html', { method: 'HEAD' })
       if (!res.ok) throw new Error('HTTP ' + res.status)

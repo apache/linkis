@@ -28,7 +28,7 @@ const getVersion = () => {
   return  process.env.VUE_APP_VERSION
 }
 
-// 指定module打包, 不指定则打包全部子应用
+// Build the specified module; if not specified, build all sub-applications(指定 module 打包，不指定则打包全部子应用)
 // npm run serve --module=scriptis
 let modules = process.env.npm_config_module || ''
 // python_module feature toggle: default enabled, use PYTHON_MODULE=false to disable
@@ -60,15 +60,15 @@ Object.entries(apps).forEach(item => {
     requireComponent.push(`require.context('@/${item[1].module}',true,/([a-z|A-Z])+\\/index\.js$/)`)
     requireComponentVue.push(`require.context('@/${item[1].module}',true,/([a-z|A-Z])+.vue$/)`)
   }
-  // 获取个模块header
+  // Get the header of each module(获取各模块 header)
   if (item[1].header) {
     headers.push(`${item[0]}: require('@/${item[1].header}/index.js')`)
   }
-  // 处理路由
+  // Handle routes(处理路由)
   if (item[1].routes) {
     appsRoutes.push(`${item[0]}: require('@/${item[1].routes}')`)
   }
-  // 处理国际化
+  // Handle i18n(处理国际化)
   if (item[1].i18n) {
     appsI18n.push(`{
       'zh-CN': require('@/${item[1].i18n["zh-CN"]}'),
@@ -101,7 +101,7 @@ const plugins = [
   virtualModules
 ]
 
-// scriptis linkis 有使用编辑器组件, 需要Monaco Editor
+// scriptis and linkis use editor components, so Monaco Editor is required(scriptis、linkis 有使用编辑器组件，需要 Monaco Editor)
 if (modules.indexOf('scriptis') > -1 || modules.indexOf('linkis') > -1) {
   plugins.push(new MonacoWebpackPlugin())
 }
@@ -174,9 +174,9 @@ module.exports = {
               { source: './release-docs/licenses', destination: `./dist/licenses`},
               { source: '../DISCLAIMER', destination: `./dist/DISCLAIMER`,toType: 'file'}
             ],
-            // 先删除根目录下的zip包
+            // Delete the zip package in the root directory first(先删除根目录下的 zip 包)
             delete: [`./apache-linkis-${getVersion()}-web-bin.tar.gz`],
-            // 将dist文件夹下的文件进行打包
+            // Archive the files in the dist folder(将 dist 文件夹下的文件进行打包)
             archive: [
               { source: './dist', destination: `./apache-linkis-${getVersion()}-web-bin.tar.gz`,format: 'tar' ,
                 options: {
@@ -208,7 +208,7 @@ module.exports = {
     },
     plugins
   },
-  // 选项...
+  // Options...(选项...)
   pluginOptions: {
     mock: {
       entry: 'mock.js',

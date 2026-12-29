@@ -280,21 +280,23 @@ public class UDFServiceTest {
   @DisplayName("validateUdfPathTest")
   public void validateUdfPathTest() {
     Assertions.assertAll(
-        // 允许根内的合法路径
+        // A legal path inside the allowed root(允许根内的合法路径)
         () -> assertPathAllowed("hadoop", "/tmp/udf/test.py"),
         () -> assertPathAllowed("hadoop", "/mnt/bdap/udf/share.py"),
         () -> assertPathAllowed("hadoop", "hdfs:///tmp/hadoop/udf.py"),
-        // 同一 HDFS 路径的 authority 写法不应被误拦
+        // Different authority forms of the same HDFS path should not be rejected(同一 HDFS 路径的
+        // authority 写法不应被误拦)
         () -> assertPathAllowed("hadoop", "hdfs://nn:8020/tmp/hadoop/udf.py"),
-        // 路径穿越与系统路径
+        // Path traversal and system paths(路径穿越与系统路径)
         () -> assertPathRejected("hadoop", "/tmp/udf/../../etc/passwd"),
         () -> assertPathRejected("hadoop", "/etc/passwd"),
         () -> assertPathRejected("hadoop", ""),
-        // 他人的 HDFS 用户根
+        // The HDFS user root of another user(他人的 HDFS 用户根)
         () -> assertPathRejected("hadoop", "hdfs:///tmp/alice/udf.py"),
-        // 工作空间根（全体用户共享）不再作为 UDF 允许根
+        // The workspace root (shared by all users) is no longer an allowed UDF
+        // root(工作空间根（全体用户共享）不再作为 UDF 允许根)
         () -> assertPathRejected("hadoop", "file:///tmp/linkis/alice/udf.py"),
-        // file:// 不得伪装命中 HDFS 用户根
+        // A file:// path must not masquerade as an HDFS user root(file:// 不得伪装命中 HDFS 用户根)
         () -> assertPathRejected("hadoop", "file:///tmp/hadoop/udf.py"),
         () -> assertPathRejected("hadoop", "/tmp/hadoop/udf.py"));
   }

@@ -36,8 +36,10 @@ object UdfConfiguration {
   // default. Keep it as an independent key instead of reusing the workspace root, because the
   // workspace root is shared by all users.
   val UDF_LOCAL_ALLOWED_ROOT = CommonVars("wds.linkis.udf.local.allowed.root", "")
-  // HDFS root of user udf, the actual allowed root is <hdfs root>/<user>/
-  val UDF_HDFS_ROOT = CommonVars("wds.linkis.filesystem.hdfs.root.path", "hdfs:///tmp/")
+  // HDFS root of user udf, the actual allowed root is <hdfs root>/<user>/. The default value is
+  // kept the same as wds.linkis.filesystem.hdfs.root.path in linkis.properties, so that the udf
+  // allowed root follows the workspace hdfs root configured by install.sh
+  val UDF_HDFS_ROOT = CommonVars("wds.linkis.filesystem.hdfs.root.path", "hdfs:///tmp/linkis/")
 
   val NAME_REGEX: String = "^[a-zA-Z\\-\\d_\\.=/,]+$"
 

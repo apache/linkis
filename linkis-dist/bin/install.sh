@@ -557,11 +557,16 @@ echo "update conf $common_conf"
 sed -i ${txt}  "s#wds.linkis.server.version.*#wds.linkis.server.version=$LINKIS_SERVER_VERSION#g" $common_conf
 # crypt key used by session tickets (required by ServerConfiguration)
 # priority: LINKIS_CRYPT_KEY from linkis-env.sh > existing conf value > randomly generated
+# crypt_key_source records where the effective value came from, so the final install
+# summary can tell the operator whether it was generated here or preset by the user.
+crypt_key_source=generated
 crypt_conf_key=`grep -E "^wds\.linkis\.crypt\.key=" $common_conf | cut -d'=' -f2-`
 if [ -n "$LINKIS_CRYPT_KEY" ]; then
   crypt_key_value=$LINKIS_CRYPT_KEY
+  crypt_key_source=LINKIS_CRYPT_KEY
 elif [ -n "$crypt_conf_key" ]; then
   crypt_key_value=$crypt_conf_key
+  crypt_key_source=conf
 else
   crypt_key_value=`head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32`
   echo "WARN: wds.linkis.crypt.key auto-generated on this node, set LINKIS_CRYPT_KEY to the same value on all nodes of a cluster."
@@ -614,7 +619,58 @@ fi
 sed -i ${txt}  "s#wds.linkis.home.*#wds.linkis.home=$LINKIS_HOME#g" $common_conf
 
 sed -i ${txt}  "s#wds.linkis.filesystem.root.path.*#wds.linkis.filesystem.root.path=$WORKSPACE_USER_ROOT_PATH#g" $common_conf
-sed -i ${txt}  "s#wds.linkis.filesystem.hdfs.root.path.*#wds.linkis.filesystem.hdfs.root.path=$HDFS_USER_ROOT_PATH#g" $common_conf
+
+# wds.linkis.filesystem.hdfs.root.path is the hdfs root of the user workspace, and it is also
+# the base of the allowed root used by udf path validation(<hdfs root>/<user>/). It is asked
+# and initialized here on purpose, so that the udf allowed root does not depend on the default
+# value hard coded in UdfConfiguration.
+udf_hdfs_root=$HDFS_USER_ROOT_PATH
+if [ "$udf_hdfs_root" = "" ];then
+  # strip \r in case the configuration file was edited on windows
+  udf_hdfs_root=`grep -E "^wds\.linkis\.filesystem\.hdfs\.root\.path=" $common_conf | cut -d'=' -f2- | tr -d '\r'`
+fi
+if [ "$udf_hdfs_root" = "" ];then
+  udf_hdfs_root="hdfs:///tmp/linkis/"
+fi
+echo "The user workspace and udf hdfs root(wds.linkis.filesystem.hdfs.root.path) will use: $udf_hdfs_root"
+echo "Udf files are stored and validated under <hdfs root>/<user>/, do you need to change this root?"
+echo " 1: No, use the default value above"
+echo -e "${RED} 2: Yes, I want to input the hdfs root path${NC}"
+echo -e " other: exit\n"
+
+read -p "[Please input your choice]:"  udf_root_choice
+if [[ '2' = "$udf_root_choice" ]];then
+  read -p "[Please input the hdfs root path, e.g. hdfs:///tmp/linkis/]:" udf_hdfs_root
+  if [ "$udf_hdfs_root" = "" ];then
+    echoErrMsgAndExit "the hdfs root path of udf is empty, please input a valid path again"
+  fi
+elif [[ '1' != "$udf_root_choice" ]];then
+  echo "no choice,exit!"
+  exit 1
+fi
+# keep the root in the same form as the shipped configuration, so that
+# <hdfs root>/<user>/ can be built by simple string concatenation in the service side
+if [[ $udf_hdfs_root != */ ]];then
+  udf_hdfs_root=$udf_hdfs_root/
+fi
+
+# create <hdfs root>/<deployUser> in advance, so that the allowed root of the deploy user
+# already exists when a udf is uploaded or checked
+if [[ $udf_hdfs_root == file://* ]];then
+  udf_root_dir=${udf_hdfs_root#file://}
+  echo "[UDF_ROOT_PATH] try to create local dir,cmd is: mkdir -p $udf_root_dir$deployUser"
+  mkdir -p $udf_root_dir$deployUser
+  sudo chmod -R 775 $udf_root_dir$deployUser
+  isSuccessWithoutExit "create UDF_ROOT_PATH: $udf_root_dir$deployUser directory"
+elif [[ $udf_hdfs_root == hdfs://* ]];then
+  echo "[UDF_ROOT_PATH] try to create hdfs dir,cmd is: hdfs dfs -mkdir -p ${udf_hdfs_root#hdfs://}$deployUser"
+  hdfs dfs -mkdir -p ${udf_hdfs_root#hdfs://}$deployUser
+  isSuccessWithoutExit "create UDF_ROOT_PATH: $udf_hdfs_root$deployUser directory"
+else
+  echo "[UDF_ROOT_PATH] does not support $udf_hdfs_root filesystem types"
+fi
+
+sed -i ${txt}  "s#wds.linkis.filesystem.hdfs.root.path.*#wds.linkis.filesystem.hdfs.root.path=$udf_hdfs_root#g" $common_conf
 
 ##gateway
 gateway_conf=$LINKIS_HOME/conf/linkis-mg-gateway.properties
@@ -725,3 +781,29 @@ echo -e "\n"
 
 echo -e "${GREEN}Congratulations!${NC} You have installed Linkis $LINKIS_VERSION successfully, please use sh $LINKIS_HOME/sbin/linkis-start-all.sh to start it!"
 echo -e "Your default account/password is ${GREEN}[$deployUser/$deployPwd]${NC}, you can find in $LINKIS_HOME/conf/linkis-mg-gateway.properties"
+
+# SECURITY: show the effective wds.linkis.crypt.key value in full at the end of a
+# successful install, so the operator can copy it to the other nodes of the cluster.
+# It is printed to the install terminal only (never written into an install log file).
+if [ -n "$crypt_key_value" ]; then
+  echo ""
+  echo -e "${GREEN}================= wds.linkis.crypt.key =================${NC}"
+  echo "$crypt_key_value"
+  echo "--------------------------------------------------------"
+  if [ "$crypt_key_source" = "LINKIS_CRYPT_KEY" ]; then
+    echo "Source: preset by LINKIS_CRYPT_KEY in $LINKIS_CONFIG_PATH (not generated on this node)."
+  elif [ "$crypt_key_source" = "conf" ]; then
+    echo "Source: existing value already present in $common_conf (kept unchanged by this install)."
+  else
+    echo "Source: newly generated on this node by this install."
+  fi
+  echo "What it is: the key used to encrypt/decrypt the session tickets exchanged between"
+  echo "Linkis services, it is required by ServerConfiguration."
+  echo "Cluster: every node and service of the same Linkis cluster MUST use exactly the same"
+  echo "value, otherwise requests between nodes fail ticket validation. For multi-node"
+  echo "deployments, set LINKIS_CRYPT_KEY=$crypt_key_value in deploy-config/linkis-env.sh"
+  echo "on all the other nodes before running install.sh."
+  echo "Helm: the same key is configured through linkis.cryptKey in values.yaml."
+  echo "Please save this value now: it is only displayed here, not logged to any file."
+  echo -e "${GREEN}========================================================${NC}"
+fi

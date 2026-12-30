@@ -112,15 +112,6 @@ const routes: Array<RouteRecordRaw> = [
                         children: [],
                     },
                     {
-                        name: 'Engines',
-                        path: '/console/ECMManagement/engines/:instance',
-                        component: () => import('@/pages/ECMManagement/engine.vue'),
-                        meta: {
-                            title: 'ECM Engines',
-                            publicPage: true,
-                        },
-                    },
-                    {
                         name: 'microServiceManagement',
                         path: '/console/microServiceManagement',
                         component: () => import('@/pages/microServiceManagement/index.vue'),

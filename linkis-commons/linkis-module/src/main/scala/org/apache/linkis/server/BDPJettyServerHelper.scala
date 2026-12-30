@@ -88,7 +88,8 @@ private[linkis] object BDPJettyServerHelper extends Logging {
     val servletHolder = new ServletHolder(serlvet)
 
     servletHolder.setName("springrestful")
-    servletHolder.setForcedPath("springrestful")
+    // Do not call setForcedPath here: it's intended for JSP mappings and makes
+    // ServletHolder.doStart fail with IllegalStateException when a "jsp" servlet exists
 
     // todo  file size  parameter configuration
     // val multipartConfigElement = new MultipartConfigElement(null, MAX_UPLOAD_SIZE, MAX_UPLOAD_SIZE * 2, MAX_UPLOAD_SIZE / 2)

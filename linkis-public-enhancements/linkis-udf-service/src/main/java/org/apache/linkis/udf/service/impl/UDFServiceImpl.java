@@ -111,7 +111,7 @@ public class UDFServiceImpl implements UDFService {
   @Transactional(rollbackFor = Exception.class)
   public long addUDF(UDFAddVo udfVo, String userName) throws Exception {
     logger.info(userName + " add udfVo: " + udfVo.getUdfName());
-    // 锁同一用户
+    // Lock the same user(锁同一用户)
     CommonLock commonLock = new CommonLock();
     commonLock.setLockObject(userName + _LOCK);
     commonLock.setCreator(userName);
@@ -127,7 +127,7 @@ public class UDFServiceImpl implements UDFService {
       if (StringUtils.isEmpty(udfVo.getDirectory())) {
         throw new UDFException("分类名不能为空！");
       }
-      // 支持hdfs path
+      // Support hdfs path(支持 hdfs path)
       String path = udfVo.getPath();
       validateUdfPath(userName, path);
       FsPath fsPath = new FsPath(path);
@@ -137,7 +137,7 @@ public class UDFServiceImpl implements UDFService {
         validateJarFileName(
             udfVo.getPath().substring(udfVo.getPath().lastIndexOf("/") + 1), userName);
       }
-      // todo inputStream拷贝
+      // todo inputStream copy(todo inputStream 拷贝)
       InputStream is = null, is2 = null;
       String md5 = "";
       BmlUploadResponse response;
@@ -161,7 +161,7 @@ public class UDFServiceImpl implements UDFService {
       if (!response.isSuccess()) {
         throw new UDFException("上传到bml失败，文件路径为：" + udfVo.getPath());
       }
-      // 判断分类不存在则创建
+      // Create the category if it does not exist(判断分类不存在则创建)
       String category =
           udfVo.getUdfType() == FUNCTION_PY || udfVo.getUdfType() == FUNCTION_SCALA
               ? FUNCTION
@@ -242,9 +242,11 @@ public class UDFServiceImpl implements UDFService {
       throw new UDFException(
           "The path: " + path + " of udf is error, '..' is not allowed.(udf的路径错误)");
     }
+    FsPath fsPath;
     String normalizedPath;
     try {
-      normalizedPath = new FsPath(path).getPath();
+      fsPath = new FsPath(path);
+      normalizedPath = fsPath.getPath();
     } catch (Exception e) {
       throw new UDFException("The path: " + path + " of udf is error: " + e.getMessage());
     }
@@ -252,6 +254,10 @@ public class UDFServiceImpl implements UDFService {
       throw new UDFException(
           "The path: " + path + " of udf is error. Please rename it and rebuild it.(udf的路径错误)");
     }
+    // The udf path and the allowed roots must belong to the same file system type, so that a
+    // file:// path cannot pass validation via an HDFS allowed root(udf 路径与允许根必须属于同一类文件系统，禁止 file://
+    // 路径借 HDFS 允许根通过校验)
+    String pathFsType = fsPath.getFsType();
 
     List<String> allowedRoots = new ArrayList<>();
     allowedRoots.add(UdfConfiguration.UDF_TMP_PATH().getValue());
@@ -274,13 +280,21 @@ public class UDFServiceImpl implements UDFService {
       if (StringUtils.isBlank(root)) {
         continue;
       }
+      FsPath rootPath;
       String normalizedRoot;
       try {
-        normalizedRoot = new FsPath(root.trim()).getPath();
+        rootPath = new FsPath(root.trim());
+        normalizedRoot = rootPath.getPath();
       } catch (Exception e) {
         continue;
       }
       if (StringUtils.isBlank(normalizedRoot)) {
+        continue;
+      }
+      // Only the same file system type can be compared: hdfs:///tmp and hdfs://nn:8020/tmp point
+      // to the same HDFS path (the authority is not compared)(仅同类文件系统可比较：hdfs:///tmp 与
+      // hdfs://nn:8020/tmp 指向同一 HDFS 路径（authority 不参与比较）)
+      if (!pathFsType.equalsIgnoreCase(rootPath.getFsType())) {
         continue;
       }
       if (!normalizedRoot.endsWith("/")) {
@@ -374,7 +388,7 @@ public class UDFServiceImpl implements UDFService {
     if (!udfUpdateVo.getUdfName().equals(oldUdfInfo.getUdfName())) {
       throw new UDFException("The name of udf is not allowed modified.(udf的名字禁止修改！)");
     }
-    // 不考虑jar共享
+    // Jar sharing is not considered(不考虑 jar 共享)
     if (udfUpdateVo.getUdfType() == UDF_JAR && StringUtils.isNotBlank(udfUpdateVo.getPath())) {
       int cnt =
           udfVersionDao.getOtherSameJarCount(
@@ -399,7 +413,7 @@ public class UDFServiceImpl implements UDFService {
       if (null == latestVersion) {
         throw new UDFException("can't found latestVersion for the udf");
       }
-      // 支持hdfs path
+      // Support hdfs path(支持 hdfs path)
       validateUdfPath(userName, udfUpdateVo.getPath());
       FsPath fsPath = new FsPath(udfUpdateVo.getPath());
       FileSystem fileSystem = (FileSystem) FSFactory.getFsByProxyUser(fsPath, userName);
@@ -477,7 +491,7 @@ public class UDFServiceImpl implements UDFService {
     selfTreemap.put("parent", -1);
     selfTreemap.put("userName", userName);
     selfTreemap.put("category", category);
-    // 个人函数目录
+    // Personal function directory(个人函数目录)
     List<UDFTree> selfTree = udfTreeDao.getTreesByParentId(selfTreemap);
     if (selfTree == null || selfTree.size() == 0) {
       throw new UDFException("该用户没有个人函数目录!");
@@ -519,7 +533,9 @@ public class UDFServiceImpl implements UDFService {
     if (count > 0 || sharedCount > 0) {
       throw new UDFException("The handoverUser has same name udf.(被移交用户包含重名udf)");
     }
-    // 只考虑校验最新版本的jar是否同名，否则需要校验移交udf的所有版本的jar
+    // Only the jar of the latest version is checked for the same name; otherwise the jars of all
+    // versions of the handed-over udf need to be checked(只考虑校验最新版本的 jar 是否同名，否则需要校验移交 udf 的所有版本的
+    // jar)
     if (udfInfo.getUdfType() == UDF_JAR && StringUtils.isNotBlank(latestVersion.getPath())) {
       validateJarFileName(
           latestVersion.getPath().substring(latestVersion.getPath().lastIndexOf("/") + 1),
@@ -536,9 +552,9 @@ public class UDFServiceImpl implements UDFService {
     UDFTree tree = getOrCreateTree(handoverUser, category, originTree.getName());
     udfInfo.setTreeId(tree.getId());
     udfDao.updateUDF(udfInfo);
-    // 若用户共享了该udf，需要删除记录
+    // If the user has shared this udf, the record needs to be deleted(若用户共享了该 udf，需要删除记录)
     udfDao.deleteSharedUser(handoverUser, udfId);
-    // 移交用户不保留加载
+    // The handover user does not retain the loading(移交用户不保留加载)
     udfDao.deleteLoadInfo(udfId, oldUser);
 
     //        String newResourceId = "";
@@ -777,7 +793,7 @@ public class UDFServiceImpl implements UDFService {
   public Boolean deleteUDF(Long udfId, String userName) throws UDFException {
     logger.info(userName + " begin to delete udf, udfId: " + udfId);
     UDFInfo udfInfo = udfDao.getUDFById(udfId);
-    // 被用户加载的共享udf不能被删
+    // A shared udf loaded by users cannot be deleted(被用户加载的共享 udf 不能被删)
     if (Boolean.TRUE.equals(udfInfo.getShared())) {
       long loadCount = udfDao.getUserLoadCountByUdfId(udfId, userName);
       if (loadCount > 0) {
@@ -786,7 +802,7 @@ public class UDFServiceImpl implements UDFService {
         udfDao.deleteAllSharedUser(udfId);
       }
     }
-    // 若不是共享udf，load_info最多一条记录
+    // If it is not a shared udf, load_info has at most one record(若不是共享 udf，load_info 最多一条记录)
     udfDao.deleteLoadInfo(udfId, userName);
     udfDao.deleteUDF(udfId, userName);
     udfVersionDao.deleteVersionByUdfId(udfId);
@@ -826,7 +842,7 @@ public class UDFServiceImpl implements UDFService {
           throw new UDFException(
               String.format("用户 %s 已加载过 %s 函数或用户操作过于频繁请刷新后重试", userName, udfInfo.getUdfName()));
         }
-        // 校验jar包名字
+        // Validate the jar package name(校验 jar 包名字)
         //                String path = udfInfo.getPath();
         //                String jarPath = path.substring(path.lastIndexOf("/"));
         //                if (!StringUtils.isEmpty(jarPath)) {
@@ -982,7 +998,7 @@ public class UDFServiceImpl implements UDFService {
   }
 
   /**
-   * 得到用户的共享函数列表
+   * Get the shared function list of the user(得到用户的共享函数列表)
    *
    * @param userName
    * @param category
@@ -1024,7 +1040,7 @@ public class UDFServiceImpl implements UDFService {
     if (sharedUsers.contains(userName)) {
       throw new UDFException("Do not support sharing to yourself!(不支持分享给自己!)");
     }
-    // 校验共享用户是否包含同名udf
+    // Check whether the shared users contain a udf with the same name(校验共享用户是否包含同名 udf)
     for (String shareduser : sharedUsers) {
       if (StringUtils.isEmpty(shareduser)) {
         throw new UDFException("共享用户不能包含空用户名！");
@@ -1109,7 +1125,7 @@ public class UDFServiceImpl implements UDFService {
 
   @Override
   public void removeSharedUser(Collection<String> oldsharedUsers, Long udfId) {
-    // 同时需要取消共享用户加载这个udf
+    // The loading of this udf by the shared users also needs to be cancelled(同时需要取消共享用户加载这个 udf)
     for (String oldsharedUser : oldsharedUsers) {
       udfDao.deleteSharedUser(oldsharedUser, udfId);
       udfDao.deleteLoadInfo(udfId, oldsharedUser);

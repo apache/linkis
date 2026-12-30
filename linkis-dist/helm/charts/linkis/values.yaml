@@ -75,6 +75,9 @@ roleBinding:
   automountToken: true
 
 linkis:
+  # Crypt key used to encrypt session tickets, at least 16 chars.
+  # Leave empty to auto-generate a random key when the chart is rendered.
+  cryptKey: ""
   featureGates:
     testMode: true
     localMode: true

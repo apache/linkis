@@ -75,12 +75,7 @@ import { db } from '@/common/service/db/index.js';
 import { config } from '@/common/config/db.js';
 import JSEncrypt from 'jsencrypt';
 import tab from '@/apps/scriptis/service/db/tab.js';
-import disallowLoginConfig from 'disallow-login-config';
 
-const DISALLOW_LOGIN = disallowLoginConfig.enableDisallowLogin
-const DISALLOW_LOGIN_PREFIX = (disallowLoginConfig.disallowLoginPrefix || '').split(',').filter(Boolean).map(v=>{
-  return new RegExp(`^${v}`)
-});
 export default {
   data() {
     return {
@@ -90,16 +85,25 @@ export default {
         user: '',
         password: '',
       },
+      // System users are prohibited from logging in: the switch is synced from the gateway at
+      // runtime(/user/publicKey response) and defaults to off until it is fetched successfully,
+      // so the backend switch stays the single source of truth.
+      enableDisallowLogin: false,
+      disallowLoginPrefix: [],
       ruleInline: {
         user: [
           { required: true, message: this.$t('message.common.login.userName'), trigger: 'blur' },
-          ...(DISALLOW_LOGIN? [{
+          {
             type: 'string',
-            validator: (_,value)=>{
-              return !DISALLOW_LOGIN_PREFIX.some(reg=>reg.test(value))
+            validator: (_, value) => {
+              if (!this.enableDisallowLogin) {
+                return true;
+              }
+              const lowerValue = (value || '').toLowerCase();
+              return !this.disallowLoginPrefix.some(prefix => lowerValue.startsWith(prefix));
             },
             message: '系统用户禁止登录',
-          }] : [])
+          },
           // {type: 'string', pattern: /^[0-9a-zA-Z\.\-_]{4,16}$/, message: '无效的用户名！', trigger: 'change'},
         ],
         password: [
@@ -125,9 +129,19 @@ export default {
   },
   methods: {
     // Get public key interface(获取公钥接口)
+    // Also sync the prohibit-login switch and prefixes from the gateway; when the fields are
+    // absent (older gateway) keep the frontend validation off and rely on the backend to
+    // reject system users via the webLogin header.
     getPublicKey() {
       api.fetch('/user/publicKey', 'get').then((res) => {
         this.publicKeyData = res;
+        if (res && res.prohibitLoginSwitch) {
+          this.enableDisallowLogin = true;
+          this.disallowLoginPrefix = (res.prohibitLoginPrefix || '')
+            .split(',')
+            .filter(Boolean)
+            .map((prefix) => prefix.trim().toLowerCase());
+        }
       })
     },
     handleSubmit(name) {
@@ -169,7 +183,7 @@ export default {
           api
             .fetch(`/user/login`, params, {
               headers: {
-                ...(DISALLOW_LOGIN ? { webLogin: 'true' } : {}),
+                webLogin: 'true',
               }
             })
             .then((rst) => {

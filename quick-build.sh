@@ -34,7 +34,7 @@
 #   --spark <VER>          指定 Spark 完整版本号 (如 3.4.4, 3.2.1, 2.4.3)
 #   --hive <VER>           指定 Hive 完整版本号 (如 3.1.3, 2.3.3)
 #   --scala <VER>          指定 Scala 完整版本号 (如 2.12.17, 2.11.12)
-#   --revision <VER>       指定 revision 版本号 (默认：1.8.0)
+#   --revision <VER>       指定 revision 版本号 (默认：1.9.0)
 #   -h, --help             显示帮助
 #
 # 版本说明:
@@ -47,7 +47,7 @@
 #   ./quick-build.sh --v2                      同默认版本 (仅用于明确指定 v2)
 #   ./quick-build.sh --v3                      编译 Apache 发布版本 (同 -Papache)
 #   ./quick-build.sh -Pspark-3                 只升级 Spark 到 3.4.4 + Scala 2.12.17
-#   ./quick-build.sh --revision 1.8.0-spark2   指定 revision 编译 (用于区分不同版本)
+#   ./quick-build.sh --revision 1.9.0-spark2   指定 revision 编译 (用于区分不同版本)
 #   ./quick-build.sh --spark 3.4.4             指定 Spark 3.4.4 编译
 #   ./quick-build.sh --hadoop 3.3.4 --spark 3.4.4 --hive 3.1.3  指定完整版本组合
 #   ./quick-build.sh --spark 3.4.4 --scala 2.12.17 --hadoop 3.3.1  自定义版本组合
@@ -96,7 +96,7 @@ show_help() {
     echo "  --spark <VER>          指定 Spark 完整版本号 (如 3.4.4, 3.2.1, 2.4.3)"
     echo "  --hive <VER>           指定 Hive 完整版本号 (如 3.1.3, 2.3.3)"
     echo "  --scala <VER>          指定 Scala 完整版本号 (如 2.12.17, 2.11.12)"
-    echo "  --revision <VER>       指定 revision 版本号 (默认：1.8.0)"
+    echo "  --revision <VER>       指定 revision 版本号 (默认：1.9.0)"
     echo "  -h, --help             显示帮助"
     echo ""
     echo "版本参数说明:"
@@ -115,13 +115,13 @@ show_help() {
     echo "  ./quick-build.sh --spark 3.4.4                      只升级 Spark 到 3.4.4"
     echo "  ./quick-build.sh --v3 --spark 3.4.4 --hadoop 3.3.1  Apache 基础上修改 Spark 和 Hadoop"
     echo "  ./quick-build.sh --hadoop 3.3.4 --spark 3.2.1 --hive 3.1.3  指定完整版本组合"
-    echo "  ./quick-build.sh --revision 1.8.0-spark2            指定 revision 编译"
+    echo "  ./quick-build.sh --revision 1.9.0-spark2            指定 revision 编译"
     echo "  ./quick-build.sh -t 4                               使用 4 线程编译"
     echo "  ./quick-build.sh -r                                 运行测试编译"
     echo ""
     echo "双版本编译 (分别执行两次，避免 Maven 仓库覆盖):"
     echo "  ./quick-build.sh                                    # 编译默认版本 (Spark 2.4.3)"
-    echo "  ./quick-build.sh --v3 --revision 1.8.0-apache       # 编译 Apache 版本 (Spark 3.2.1)"
+    echo "  ./quick-build.sh --v3 --revision 1.9.0-apache       # 编译 Apache 版本 (Spark 3.2.1)"
 }
 
 # 解析参数
@@ -242,15 +242,15 @@ if [ "$CUSTOM_VERSION_MODE" = true ]; then
     [ -n "$HIVE_VERSION" ] && VERSION_DISPLAY="$VERSION_DISPLAY Hive $HIVE_VERSION"
     [ -n "$SCALA_VERSION" ] && VERSION_DISPLAY="$VERSION_DISPLAY Scala $SCALA_VERSION"
     VERSION_DISPLAY="$VERSION_DISPLAY )"
-    DEFAULT_REVISION="1.8.0"
+    DEFAULT_REVISION="1.9.0"
 elif [ "$V3_MODE" = true ]; then
     # --v3 模式：Apache 发布版本
     VERSION_DISPLAY="Apache 发布版本 (Hadoop 3.3.4 + Spark 3.2.1 + Scala 2.12.17 + Hive 3.1.3)"
-    DEFAULT_REVISION="1.8.0-apache"
+    DEFAULT_REVISION="1.9.0-apache"
 else
     # 默认模式 (包括 --v2)
     VERSION_DISPLAY="默认版本 (Hadoop 2.7.2 + Spark 2.4.3 + Scala 2.11.12 + Hive 2.3.3)"
-    DEFAULT_REVISION="1.8.0"
+    DEFAULT_REVISION="1.9.0"
 fi
 
 # 如果未指定 revision，使用默认值

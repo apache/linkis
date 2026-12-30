@@ -518,6 +518,7 @@ jackson-module-parameter-names-2.13.4.jar
 jackson-module-parameter-names-2.15.0.jar
 jackson-module-scala_2.11-2.15.0.jar
 jackson-module-scala_2.12-2.13.4.jar
+jackson-module-scala_2.12-2.15.0.jar
 jackson-xc-1.9.13.jar
 jackson-xc-1.9.2.jar
 jakarta.activation-1.2.2.jar

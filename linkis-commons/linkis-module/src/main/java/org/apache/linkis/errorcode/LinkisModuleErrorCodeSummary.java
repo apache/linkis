@@ -46,7 +46,6 @@ public enum LinkisModuleErrorCodeSummary implements LinkisErrorCode {
       11036,
       "The configured wds.linkis.crypt.key is missing or insecure(配置的 wds.linkis.crypt.key 缺失或不安全).");
 
-
   /** error code(错误码) */
   private final int errorCode;
   /** wrong description(错误描述 ) */

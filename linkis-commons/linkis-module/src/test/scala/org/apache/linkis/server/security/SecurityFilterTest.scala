@@ -125,4 +125,16 @@ class SecurityFilterTest {
     Assertions.assertEquals("/", cookie.getPath)
   }
 
+  @Test
+  @DisplayName("requireInternalIpDefaultTest")
+  def requireInternalIpDefaultTest(): Unit = {
+    // The ignore-timeout fallback only trusts trusted intranet sources by default, and a request
+    // from an external source carrying an inner cookie cannot trigger it(ignore-timeout 回退默认只信任可信内网来源，外部来源携带 inner cookie 也不能触发)
+    val field = SecurityFilter.getClass.getDeclaredFields
+      .find(_.getName.contains("requireInternalIp"))
+      .getOrElse(throw new IllegalStateException("requireInternalIp not found"))
+    field.setAccessible(true)
+    Assertions.assertTrue(field.get(SecurityFilter).asInstanceOf[java.lang.Boolean].booleanValue())
+  }
+
 }

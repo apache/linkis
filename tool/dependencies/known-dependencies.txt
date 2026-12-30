@@ -587,6 +587,7 @@ jettison-1.1.jar
 jettison-1.4.0.jar
 jettison-1.5.1.jar
 jettison-1.5.4.jar
+jetty-6.1.26.jar
 jetty-all-7.6.0.v20120127.jar
 jetty-annotations-9.4.56.v20240826.jar
 jetty-annotations-9.4.57.v20241219.jar

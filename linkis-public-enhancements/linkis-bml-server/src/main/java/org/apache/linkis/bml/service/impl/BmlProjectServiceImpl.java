@@ -17,6 +17,7 @@
 
 package org.apache.linkis.bml.service.impl;
 
+import org.apache.linkis.bml.common.BmlProjectNoEditException;
 import org.apache.linkis.bml.dao.BmlProjectDao;
 import org.apache.linkis.bml.entity.BmlProject;
 import org.apache.linkis.bml.service.BmlProjectService;
@@ -58,7 +59,7 @@ public class BmlProjectServiceImpl implements BmlProjectService {
     bmlProject.setEnabled(1);
     bmlProject.setSystem("dss");
     bmlProjectDao.createNewProject(bmlProject);
-    // 2 将用户和工程绑定
+    // 2 Bind the user to the project(将用户和工程绑定)
     if (!editUsers.contains(creator)) {
       editUsers.add(creator);
     }
@@ -75,9 +76,11 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   public boolean checkEditPriv(String projectName, String username) {
     try {
       Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
-      return priv >= DEFAULT_EDIT_PRIV;
+      return priv != null && priv >= DEFAULT_EDIT_PRIV;
     } catch (Exception e) {
-      return true;
+      LOGGER.warn(
+          "Failed to check edit privilege for user {} in project {}", username, projectName, e);
+      return false;
     }
   }
 
@@ -85,9 +88,30 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   public boolean checkAccessPriv(String projectName, String username) {
     try {
       Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
-      return priv >= DEFAULT_ACCESS_PRIV;
+      return priv != null && priv >= DEFAULT_ACCESS_PRIV;
     } catch (Exception e) {
-      return true;
+      LOGGER.warn(
+          "Failed to check access privilege for user {} in project {}", username, projectName, e);
+      return false;
+    }
+  }
+
+  @Override
+  public boolean isProjectOwner(String projectName, String username) {
+    try {
+      BmlProject bmlProject = bmlProjectDao.getBmlProject(projectName);
+      if (bmlProject == null) {
+        return false;
+      }
+      if (username != null && username.equals(bmlProject.getCreator())) {
+        return true;
+      }
+      Integer priv = bmlProjectDao.getPrivInProject(projectName, username);
+      return priv != null && priv >= DEFAULT_ADMIN_PRIV;
+    } catch (Exception e) {
+      LOGGER.warn(
+          "Failed to check project owner for user {} in project {}", username, projectName, e);
+      return false;
     }
   }
 
@@ -137,6 +161,25 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   @Override
   @Transactional(rollbackFor = Exception.class)
   public void attach(String projectName, String resourceId) {
+    // Keep the legacy signature for compatibility (the internal callers have already authenticated)
+    // and delegate to the overload carrying the caller identity(旧签名保留兼容（内部调用方已完成鉴权），委托到带调用者身份的重载)
+    attach(null, projectName, resourceId);
+  }
+
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public void attach(String username, String projectName, String resourceId) {
+    if (username != null && !isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     Integer projectId = bmlProjectDao.getProjectIdByName(projectName);
     Integer cnt = bmlProjectDao.checkIfExists(projectId, resourceId);
     if (cnt > 0) {
@@ -148,6 +191,17 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   @Override
   public void updateProjectUsers(
       String username, String projectName, List<String> editUsers, List<String> accessUsers) {
+    if (!isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     Integer projectId = bmlProjectDao.getProjectIdByName(projectName);
     if (projectId == null) {
       LOGGER.error("{} does not exist", projectName);

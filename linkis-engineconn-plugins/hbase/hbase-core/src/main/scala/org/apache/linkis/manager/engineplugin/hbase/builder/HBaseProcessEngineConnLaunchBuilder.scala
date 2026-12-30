@@ -17,6 +17,28 @@
 
 package org.apache.linkis.manager.engineplugin.hbase.builder
 
-import org.apache.linkis.manager.engineplugin.common.launch.process.JavaProcessEngineConnLaunchBuilder
+import org.apache.linkis.manager.engineplugin.common.launch.entity.EngineConnBuildRequest
+import org.apache.linkis.manager.engineplugin.common.launch.process.{
+  JavaProcessEngineConnLaunchBuilder,
+  LaunchConstants
+}
+import org.apache.linkis.manager.engineplugin.hbase.conf.HBaseConfiguration
 
-class HBaseProcessEngineConnLaunchBuilder extends JavaProcessEngineConnLaunchBuilder {}
+import org.apache.commons.lang3.StringUtils
+
+import java.util
+
+class HBaseProcessEngineConnLaunchBuilder extends JavaProcessEngineConnLaunchBuilder {
+
+  override protected def getEnvironment(implicit
+      engineConnBuildRequest: EngineConnBuildRequest
+  ): util.Map[String, String] = {
+    val environment = super.getEnvironment(engineConnBuildRequest)
+    val hbaseConfDir = HBaseConfiguration.HBASE_CONF_DIR.getValue
+    if (StringUtils.isNotBlank(hbaseConfDir)) {
+      LaunchConstants.addPathToClassPath(environment, hbaseConfDir)
+    }
+    environment
+  }
+
+}

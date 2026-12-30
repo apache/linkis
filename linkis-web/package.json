@@ -10,6 +10,7 @@
         "precommit": "lint-staged",
         "preinstall": "npm install --package-lock-only --ignore-scripts && npx npm-force-resolutions",
         "buildSubModule": "cd src/apps/PythonModule && npm run build:prod && cd ../../..",
+        "buildAll": "npm run build && npm run buildSubModule",
         "installAll": "npm install && cd src/apps/PythonModule && npm install --legacy-peer-deps && cd ../../.."
     },
     "husky": {

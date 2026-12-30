@@ -1338,15 +1338,17 @@ CREATE TABLE linkis_ps_job_history_diagnosis (
   created_time timestamp(3) DEFAULT CURRENT_TIMESTAMP,
   updated_time timestamp(3) DEFAULT CURRENT_TIMESTAMP,
   only_read varchar(5) DEFAULT NULL,
+  diagnosis_source varchar(50) DEFAULT 'linkis',
   CONSTRAINT linkis_ps_job_history_diagnosis_pkey PRIMARY KEY (id)
 );
-CREATE UNIQUE INDEX job_history_id ON linkis_ps_job_history_diagnosis USING btree (job_history_id);
+CREATE UNIQUE INDEX uniq_job_history_id_source ON linkis_ps_job_history_diagnosis USING btree (job_history_id, diagnosis_source);
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.id IS 'Primary Key, auto increment';
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.job_history_id IS 'ID of JobHistory';
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.diagnosis_content IS 'Diagnosis failed task information';
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.created_time IS 'Creation time';
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.updated_time IS 'Update time';
 COMMENT ON COLUMN linkis_ps_job_history_diagnosis.only_read IS '1 just read,can not update';
+COMMENT ON COLUMN linkis_ps_job_history_diagnosis.diagnosis_source IS 'Diagnosis source, e.g. linkis/doctoris';
 DROP TABLE IF EXISTS "linkis_mg_gateway_ecc_userinfo";
 CREATE TABLE linkis_mg_gateway_ecc_userinfo (
 CREATE UNIQUE INDEX apply_itsm_id ON linkis_mg_gateway_ecc_userinfo USING btree (apply_itsm_id, user_id);

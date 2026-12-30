@@ -36,6 +36,10 @@
             <unpack>false</unpack>
             <useStrictFiltering>false</useStrictFiltering>
             <useTransitiveFiltering>true</useTransitiveFiltering>
+            <excludes>
+                <!-- Scala 2.12 build must not package the Scala 2.11 jackson module -->
+                <exclude>com.fasterxml.jackson.module:jackson-module-scala_2.11:jar</exclude>
+            </excludes>
 
         </dependencySet>
     </dependencySets>

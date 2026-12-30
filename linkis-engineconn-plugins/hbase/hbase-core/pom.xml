@@ -226,23 +226,39 @@
     </dependency>
 
     <!-- Explicit hbase dependencies for compilation -->
+    <!-- hbase-server must be packaged: the embedded hbase shell (hbase-ruby/admin.rb:22)
+         imports org.apache.hadoop.hbase.util.RegionSplitter which only exists in hbase-server.
+         Its web/hadoop transitive dependencies are excluded in the assembly descriptor -->
     <dependency>
       <groupId>org.apache.hbase</groupId>
       <artifactId>hbase-server</artifactId>
       <version>${hbase.version}</version>
-      <scope>provided</scope>
+      <exclusions>
+        <!-- zookeeper / zookeeper-jute 由 hbase-shims 依赖的 zookeeper 版本（3.9.2）统一提供，
+             避免 hbase-server 传递的 3.8.4 与 public-module 中的 zookeeper 版本混搭 -->
+        <exclusion>
+          <groupId>org.apache.zookeeper</groupId>
+          <artifactId>zookeeper</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.zookeeper</groupId>
+          <artifactId>zookeeper-jute</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
+    <!-- hbase-client / hbase-common are used directly at runtime
+         (HBaseConfiguration.create(), ConnectionFactory, HConstants ...), so they must be
+         packaged into the engineconn lib, otherwise the engine fails with
+         NoClassDefFoundError: org/apache/hadoop/hbase/HBaseConfiguration -->
     <dependency>
       <groupId>org.apache.hbase</groupId>
       <artifactId>hbase-client</artifactId>
       <version>${hbase.version}</version>
-      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.apache.hbase</groupId>
       <artifactId>hbase-common</artifactId>
       <version>${hbase.version}</version>
-      <scope>provided</scope>
     </dependency>
 
     <dependency>

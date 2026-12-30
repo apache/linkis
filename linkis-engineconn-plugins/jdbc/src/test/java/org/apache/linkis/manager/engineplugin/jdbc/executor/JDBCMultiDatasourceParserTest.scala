@@ -73,6 +73,20 @@ class JDBCMultiDatasourceParserTest {
   }
 
   @Test
+  @DisplayName("testCreateJdbcUrlWithMultipleParams")
+  def testCreateJdbcUrlWithMultipleParams(): Unit = {
+    dbConnParams.put(
+      JDBCEngineConnConstant.DS_JDBC_PARAMS,
+      "{\"tinyInt1isBit\": \"false\", \"allowLoadLocalInfile\": \"true\"}"
+    )
+    val jdbcUrl = JDBCMultiDatasourceParser.createJdbcUrl(dbType, dbConnParams)
+    assertTrue(
+      "jdbc:starrocks://localhost:3306/dbName?tinyInt1isBit=false&allowLoadLocalInfile=true"
+        .equals(jdbcUrl)
+    )
+  }
+
+  @Test
   @DisplayName("testAppendJdbcAuthType")
   def testAppendJdbcAuthType(): Unit = {
     var dsConnInfo = new util.HashMap[String, String]()

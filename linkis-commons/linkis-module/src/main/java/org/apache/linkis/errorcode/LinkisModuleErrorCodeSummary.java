@@ -44,7 +44,7 @@ public enum LinkisModuleErrorCodeSummary implements LinkisErrorCode {
       "WebSocket consumer has stopped, please contact the administrator to handle(WebSocket的消费器已停止，请联系管理员处理)!"),
   CRYPT_KEY_INSECURE(
       11036,
-      "Insecure wds.linkis.crypt.key in use, session ticket forgery risk(session ticket 存在被伪造风险，请更换安全的 crypt key)!");
+      "The configured wds.linkis.crypt.key is missing or insecure(配置的 wds.linkis.crypt.key 缺失或不安全).");
 
   /** error code(错误码) */
   private final int errorCode;

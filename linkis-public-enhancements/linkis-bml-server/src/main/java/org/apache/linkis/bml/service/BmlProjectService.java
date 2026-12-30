@@ -28,6 +28,8 @@ public interface BmlProjectService {
 
   boolean checkAccessPriv(String projectName, String username);
 
+  boolean isProjectOwner(String projectName, String username);
+
   void setProjectEditPriv(String projectName, List<String> editUsers);
 
   void addProjectEditPriv(String projectName, List<String> editUsers);
@@ -45,6 +47,8 @@ public interface BmlProjectService {
   void addProjectResource(String resourceId, String projectName);
 
   void attach(String projectName, String resourceId);
+
+  void attach(String username, String projectName, String resourceId);
 
   void updateProjectUsers(
       String username, String projectName, List<String> editUsers, List<String> accessUsers);

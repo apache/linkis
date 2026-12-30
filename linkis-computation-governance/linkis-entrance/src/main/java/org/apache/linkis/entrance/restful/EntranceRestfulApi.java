@@ -749,7 +749,8 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
         job = entranceServer.getJob(realId);
       } catch (Exception e) {
         logger.warn("can not find a job in entranceServer, will force to kill it", e.getMessage());
-        // 如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的
+        // If the job cannot be found in memory, it may have already finished, or the server was
+        // restarted(如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的)
         waitToForceKill.add(taskID);
         Message message = Message.ok("Forced Kill task (强制杀死任务)");
         message.setMethod("/api/entrance/" + id + "/kill");
@@ -866,6 +867,11 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
         logger.warn("The job {} wait failover, but now force kill", id);
         // TODO If failover during force kill, the job status may change from Cancelled to Running
         long taskId = Long.parseLong(id);
+        if (!hasForceKillPermission(userName, taskId)) {
+          message = Message.error("You have no permission to kill this job");
+          message.setMethod("/api/entrance/" + id + "/kill");
+          return message;
+        }
         JobHistoryHelper.forceKill(taskId);
         message = Message.ok("Forced Kill task (强制杀死任务)");
         message.setMethod("/api/entrance/" + id + "/kill");
@@ -886,9 +892,15 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
       job = entranceServer.getJob(realId);
     } catch (Exception e) {
       logger.warn("can not find a job in entranceServer, will force to kill it", e);
-      // 如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的
+      // If the job cannot be found in memory, it may have already finished, or the server was
+      // restarted(如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的)
       if (taskID == null || taskID <= 0) {
         message = Message.error("Get job by ID error, kill failed.(获取job时发生异常，kill失败)");
+        return message;
+      }
+      if (!hasForceKillPermission(userName, taskID)) {
+        message = Message.error("You have no permission to kill this job");
+        message.setMethod("/api/entrance/" + id + "/kill");
         return message;
       }
       JobHistoryHelper.forceKill(taskID);
@@ -900,7 +912,13 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
 
     if (job == null || job.isEmpty()) {
       logger.warn("can not find a job in entranceServer, will force to kill it");
-      // 如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的
+      // If the job cannot be found in memory, it may have already finished, or the server was
+      // restarted(如果在内存中找不到该任务，那么该任务可能已经完成了，或者就是重启导致的)
+      if (!hasForceKillPermission(userName, taskID)) {
+        message = Message.error("You have no permission to kill this job");
+        message.setMethod("/api/entrance/" + id + "/kill");
+        return message;
+      }
       JobHistoryHelper.forceKill(taskID);
       message = Message.ok("Forced Kill task (强制杀死任务)");
       message.setMethod("/api/entrance/" + id + "/kill");
@@ -951,6 +969,28 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
     return message;
   }
 
+  /**
+   * Check whether the caller is allowed to force kill the given task. The force kill branches do
+   * not have an in-memory job, so the owner must be resolved from job history.
+   */
+  private boolean hasForceKillPermission(String userName, Long taskID) {
+    if (taskID == null || taskID <= 0) {
+      return false;
+    }
+    try {
+      JobRequest jobRequest = JobHistoryHelper.getTaskByTaskID(taskID);
+      if (jobRequest == null) {
+        logger.warn("Cannot find task {} in jobhistory, deny force kill", taskID);
+        return false;
+      }
+      return userName.equals(jobRequest.getExecuteUser())
+          || Configuration.isJobHistoryAdmin(userName);
+    } catch (Exception e) {
+      logger.warn("Failed to check force kill permission for task {}", taskID, e);
+      return false;
+    }
+  }
+
   @ApiOperation(value = "pause ", notes = "puase a task job", response = Message.class)
   @ApiImplicitParams({
     @ApiImplicitParam(name = "id", required = true, dataType = "String", value = "excete id")
@@ -974,7 +1014,7 @@ public class EntranceRestfulApi implements EntranceRestfulRemote {
       message.setStatus(1);
     } else {
       try {
-        // todo job pause 接口还未实现和给出
+        // todo the job pause interface has not been implemented yet(job pause 接口还未实现和给出)
         // job.pause();
         logger.info("begin to pause job {} ", job.get().getId());
         message = Message.ok("success to pause job (成功pause了job)");

@@ -45,6 +45,9 @@
                 <exclude>org.apache.hbase:hbase-shaded-protobuf:jar</exclude>
                 <exclude>org.apache.hbase:hbase-shaded-miscellaneous:jar</exclude>
                 <exclude>org.apache.hbase:hbase-protocol-shaded:jar</exclude>
+                <!-- Exclude Jasper JSP implementation (contains JspServlet) to avoid
+                     Spring Boot registering a "jsp" servlet in the embedded Jetty -->
+                <exclude>org.glassfish.web:javax.servlet.jsp:jar</exclude>
                 <!-- Exclude conflicting Jetty jars - use from public-module -->
                 <exclude>org.eclipse.jetty:jetty-*:jar</exclude>
                 <exclude>org.eclipse.jetty:jetty-runner:jar</exclude>

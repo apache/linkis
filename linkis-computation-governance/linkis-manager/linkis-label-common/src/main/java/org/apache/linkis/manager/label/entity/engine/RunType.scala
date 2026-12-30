@@ -45,6 +45,8 @@ object RunType extends Enumeration {
   val ES_JSON = Value("esjson")
 
   val TRINO_SQL = Value("tsql")
+
+  val CLICKHOUSE_SQL = Value("chsql")
   val JSON = Value("json")
 
   val SEATUNNEL_FLINK_SQL = Value("sfsql")

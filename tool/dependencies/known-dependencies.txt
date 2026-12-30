@@ -717,6 +717,7 @@ libfb303-0.9.3.jar
 libthrift-0.15.0.jar
 libthrift-0.15.0.pom
 libthrift-0.23.0.jar
+libthrift-0.23.0.pom
 libthrift-0.9.3.jar
 listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
 log-0.191.jar

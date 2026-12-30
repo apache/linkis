@@ -131,14 +131,14 @@ export default {
     let engineInstance = this.$route.query.engineInstance
 
     const engineLogOnlyAdminEnable = storage.get('engineLogOnlyAdminEnable')
-    // 仅管理员可以查看引擎日志
+    // Only administrators can view engine logs(仅管理员可以查看引擎日志)
     const isAdminShowEngineLog = !engineLogOnlyAdminEnable || (engineLogOnlyAdminEnable && (storage.get('isLogAdmin') || storage.get('isLogHistoryAdmin') || storage.get('isLogDeptAdmin')))
     let taskID = this.$route.query.taskID
     await this.initHistory(taskID);
     if(engineInstance && isAdminShowEngineLog) {
       let hasEngine = (!!this.jobhistoryTask.ticketId && !!this.jobhistoryTask.ecmInstance && !!this.jobhistoryTask.engineInstance && !!this.jobhistoryTask.engineLogPath);
       if(!hasEngine){
-        // 可能是因为老数据在get里面没有 再查一下ecrHistoryList试试
+        // The old data may not exist in the get result, so try ecrHistoryList again(可能是因为老数据在 get 里面没有，再查一下 ecrHistoryList 试试)
         let url = '/linkisManager/ecinfo/ecrHistoryList?';
         const endDate = new Date();
         const startDate = new Date();
@@ -196,17 +196,16 @@ export default {
     async onClickTabs(name) {
       const canResultSet = sessionStorage.getItem('canResultSet');
       if(name === 'result' && canResultSet === 'false') {
-        try {
-          setTimeout(() => {
-            this.tabName = this.preName;
-          }, 0);
-          window.open(`http://${window.location.host}/#/results?parentPath=${this.jobhistoryTask.resultLocation}&taskId=${this.$route.query.taskID}&fileName=example.${this.jobhistoryTask.runType}`, '_blank')
-
-          return;
-        } catch (error) {
-          window.console.error(error)
-        }
-
+        setTimeout(() => {
+          this.tabName = this.preName;
+        }, 0);
+        // No standalone result page in this project, show a notice instead of
+        // jumping to a non-existent route(#/results) that would render 404.
+        this.$Notice.warning({
+          title: this.$t('message.linkis.tip'),
+          desc: this.$t('message.linkis.resultSet.noPermission')
+        });
+        return;
       }
       this.tabName = name
       this.preName = name

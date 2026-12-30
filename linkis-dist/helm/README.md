@@ -167,7 +167,7 @@ OpenJDK 64-Bit Server VM warning: If the number of processors is expected to inc
 [INFO] connecting to linkis gateway:http://linkis-demo-mg-gateway.linkis.svc.cluster.local:9001
 JobId:1
 TaskId:1
-ExecId:exec_id018016linkis-cg-entrance10.244.0.13:9104LINKISCLI_hadoop_shell_0
+ExecId:exec_id018016linkis-cg-entrance127.0.0.1:9104LINKISCLI_hadoop_shell_0
 [INFO] Job is successfully submitted!
 
 2022-07-31 16:24:24.024 INFO Program is substituting variables for you
@@ -178,7 +178,7 @@ Job with jobId : 1 and execID : LINKISCLI_hadoop_shell_0 submitted
 ************************************SCRIPT CODE************************************
 echo "hello"
 ************************************SCRIPT CODE************************************
-2022-07-31 16:24:25.024 INFO Your job is accepted,  jobID is LINKISCLI_hadoop_shell_0 and jobReqId is 1 in ServiceInstance(linkis-cg-entrance, 10.244.0.13:9104). Please wait it to be scheduled
+2022-07-31 16:24:25.024 INFO Your job is accepted,  jobID is LINKISCLI_hadoop_shell_0 and jobReqId is 1 in ServiceInstance(linkis-cg-entrance, 127.0.0.1:9104). Please wait it to be scheduled
 job is scheduled.
 2022-07-31 16:24:25.024 INFO Your job is Scheduled. Please wait it to run.
 Your job is being scheduled by orchestrator.
@@ -272,7 +272,7 @@ No rows affected (5.491 seconds)
 22/07/31 02:53:18 INFO hive.metastore: Connected to metastore.
 ...
 22/07/31 02:53:19 INFO spark.SparkContext: Running Spark version 3.2.1
-22/07/31 02:53:19 INFO spark.SparkContext: Submitted application: SparkSQL::10.244.0.6
+22/07/31 02:53:19 INFO spark.SparkContext: Submitted application: SparkSQL::127.0.0.1
 ...
 22/07/31 02:53:27 INFO yarn.Client: Submitting application application_1659235712576_0001 to ResourceManager
 22/07/31 02:53:27 INFO impl.YarnClientImpl: Submitted application application_1659235712576_0001

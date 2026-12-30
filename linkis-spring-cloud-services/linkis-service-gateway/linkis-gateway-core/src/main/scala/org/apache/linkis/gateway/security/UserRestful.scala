@@ -189,6 +189,11 @@ abstract class AbstractUserRestful extends UserRestful with Logging {
       message.data("publicKey", RSAUtils.getDefaultPublicKey())
     }
     message.data("enableLoginEncrypt", GatewayConfiguration.LOGIN_ENCRYPT_ENABLE.getValue)
+    // Expose the prohibit-login switch and system user prefixes to the web console, so the
+    // frontend validation stays in sync with the gateway config without a frontend rebuild.
+    // Older frontends simply ignore these extra fields.
+    message.data("prohibitLoginSwitch", GatewayConfiguration.PROHIBIT_LOGIN_SWITCH.getValue)
+    message.data("prohibitLoginPrefix", PROHIBIT_LOGIN_PREFIX)
     message
   }
 
@@ -307,13 +312,13 @@ abstract class UserPwdAbstractUserRestful extends AbstractUserRestful with Loggi
       return Message.error("Password can not be blank(密码不能为空)！")
     }
 
-    // 从header获取webLogin标识，默认为false
+    // Get the webLogin flag from the header, which defaults to false(从 header 获取 webLogin 标识，默认为 false)
     val headers = gatewayContext.getRequest.getHeaders
     val webLoginHeaders = headers.getOrDefault("webLogin", Array("false"))
     val webLogin = java.lang.Boolean.parseBoolean(webLoginHeaders.head)
-    // 如果是web登录，检查是否为系统用户（包括hadoop用户）
+    // For web login, check whether it is a system user (including hadoop users)(如果是 web 登录，检查是否为系统用户（包括 hadoop 用户）)
     if (GatewayConfiguration.PROHIBIT_LOGIN_SWITCH.getValue && webLogin) {
-      // 检查是否为系统用户（包括hadoop用户）
+      // Check whether it is a system user (including hadoop users)(检查是否为系统用户（包括 hadoop 用户）)
       PROHIBIT_LOGIN_PREFIX.split(",").foreach { prefix =>
         if (userName.toLowerCase().startsWith(prefix)) {
           return Message.error("System users are prohibited from logging in（系统用户禁止登录）！")

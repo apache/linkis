@@ -25,4 +25,10 @@ object HBaseConfiguration {
   val HBASE_DEFAULT_KERBEOS_PRINCIPAL =
     CommonVars[String]("linkis.engineconn.hbase.default.kerberos.principal", "").getValue
 
+  val HBASE_CONF_DIR = CommonVars[String](
+    "linkis.engineconn.hbase.conf.dir",
+    "",
+    "hbase 配置目录(存放 hbase-site.xml 等)，默认空表示不注入，用于 hbase 引擎读取集群配置"
+  )
+
 }

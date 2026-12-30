@@ -17,6 +17,7 @@
 
 package org.apache.linkis.bml.service.impl;
 
+import org.apache.linkis.bml.common.BmlProjectNoEditException;
 import org.apache.linkis.bml.dao.BmlProjectDao;
 import org.apache.linkis.bml.entity.BmlProject;
 import org.apache.linkis.bml.service.BmlProjectService;
@@ -58,7 +59,7 @@ public class BmlProjectServiceImpl implements BmlProjectService {
     bmlProject.setEnabled(1);
     bmlProject.setSystem("dss");
     bmlProjectDao.createNewProject(bmlProject);
-    // 2 将用户和工程绑定
+    // 2 Bind the user to the project(将用户和工程绑定)
     if (!editUsers.contains(creator)) {
       editUsers.add(creator);
     }
@@ -160,6 +161,25 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   @Override
   @Transactional(rollbackFor = Exception.class)
   public void attach(String projectName, String resourceId) {
+    // Keep the legacy signature for compatibility (the internal callers have already authenticated)
+    // and delegate to the overload carrying the caller identity(旧签名保留兼容（内部调用方已完成鉴权），委托到带调用者身份的重载)
+    attach(null, projectName, resourceId);
+  }
+
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public void attach(String username, String projectName, String resourceId) {
+    if (username != null && !isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     Integer projectId = bmlProjectDao.getProjectIdByName(projectName);
     Integer cnt = bmlProjectDao.checkIfExists(projectId, resourceId);
     if (cnt > 0) {
@@ -171,6 +191,17 @@ public class BmlProjectServiceImpl implements BmlProjectService {
   @Override
   public void updateProjectUsers(
       String username, String projectName, List<String> editUsers, List<String> accessUsers) {
+    if (!isProjectOwner(projectName, username)) {
+      throw new BmlProjectNoEditException(
+          username
+              + " is not the owner of project "
+              + projectName
+              + "("
+              + username
+              + " 不是工程 "
+              + projectName
+              + " 的 owner,无权操作)");
+    }
     Integer projectId = bmlProjectDao.getProjectIdByName(projectName);
     if (projectId == null) {
       LOGGER.error("{} does not exist", projectName);

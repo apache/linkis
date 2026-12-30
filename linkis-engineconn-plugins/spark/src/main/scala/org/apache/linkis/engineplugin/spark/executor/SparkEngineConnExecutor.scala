@@ -144,14 +144,14 @@ abstract class SparkEngineConnExecutor(val sc: SparkContext, id: Long)
       )
     }
 
-    // 正则匹配校验
+    // Regex matching check(正则匹配校验)
     val ready = EngineConnObject.isReady
     val jobId: String = JobUtils.getJobIdFromMap(engineExecutorContext.getProperties)
     val udfNames: String = System.getProperty(ComputationExecutorConf.ONLY_SQL_USE_UDF_KEY, "")
     if (ready && StringUtils.isNotBlank(udfNames) && StringUtils.isNotBlank(jobId)) {
       val codeType: String = LabelUtil.getCodeType(engineExecutorContext.getLabels.toList.asJava)
       val languageType: String = CodeAndRunTypeUtils.getLanguageTypeByCodeType(codeType)
-      // sql 或者 python
+      // sql or python(sql 或者 python)
       if (!ComputationExecutorConf.SUPPORT_SPECIAL_UDF_LANGUAGES.getValue.contains(languageType)) {
         val udfNames: String = ComputationExecutorConf.SPECIAL_UDF_NAMES.getValue
         if (StringUtils.isNotBlank(udfNames)) {
@@ -327,13 +327,22 @@ abstract class SparkEngineConnExecutor(val sc: SparkContext, id: Long)
     var successCount = 0
     var failCount = 0
     logger.info(s"Spark executor params setting begin")
-    this
-      .asInstanceOf[SparkSqlExecutor]
-      .getSparkEngineSession
-      .sparkSession
-      .sessionState
-      .conf
-      .getAllConfs
+    val sparkSession = this match {
+      case executor: SparkSqlExecutor =>
+        executor.getSparkEngineSession
+      case executor: SparkScalaExecutor =>
+        executor.getSparkEngineSession
+      case executor: SparkPythonExecutor =>
+        executor.getSparkEngineSession
+      case executor: SparkDataCalcExecutor =>
+        executor.getSparkEngineSession
+      case _ =>
+        logger.warn(
+          s"Unsupported executor type: ${this.getClass.getName}, skip spark executor params setting"
+        )
+        return
+    }
+    sparkSession.sparkSession.sessionState.conf.getAllConfs
       .foreach { case (key, value) =>
         totalParams += 1
         if (excludeParams.contains(key)) {
@@ -513,7 +522,9 @@ abstract class SparkEngineConnExecutor(val sc: SparkContext, id: Long)
     ) {
       val sqlContext = this.asInstanceOf[SparkSqlExecutor].getSparkEngineSession.sqlContext
       sparkTmpConf = sqlContext.getAllConfs
-      // 维护spark扩展配置,防止不同版本的sprk 默认配置与用户配置匹配不上，导致配置无法回滚
+      // Maintain the spark extension configurations, otherwise the default configurations of other
+      // spark versions may not match the user configurations and the configurations cannot be
+      // rolled back(维护 spark 扩展配置，防止不同版本的 spark 默认配置与用户配置匹配不上，导致配置无法回滚)
       SparkConfiguration.SPARK_ENGINE_EXTENSION_CONF
         .split(',')
         .foreach(keyValue => {
@@ -546,7 +557,7 @@ abstract class SparkEngineConnExecutor(val sc: SparkContext, id: Long)
                 sqlContext.setConf(key, value)
               }
             }
-            // 清理多出来的配置
+            // Clear the extra configurations(清理多出来的配置)
             sqlContext.getAllConfs.keys.foreach { key =>
               if (!sparkTmpConf.contains(key)) {
                 logger.info(s"Clearing extra configuration key: $key")

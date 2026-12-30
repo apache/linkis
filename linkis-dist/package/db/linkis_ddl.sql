@@ -1299,11 +1299,12 @@ CREATE TABLE `linkis_ps_job_history_diagnosis` (
   `created_time` datetime(3) DEFAULT CURRENT_TIMESTAMP(3) COMMENT 'Creation time',
   `updated_time` datetime(3) DEFAULT CURRENT_TIMESTAMP(3) COMMENT 'Update time',
   `only_read` varchar(5) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '1 just read,can not update',
+  `diagnosis_source` varchar(50) COLLATE utf8mb4_bin DEFAULT 'linkis' COMMENT 'Diagnosis source, e.g. linkis/doctoris',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `job_history_id` (`job_history_id`)
+  UNIQUE KEY `uniq_job_history_id_source` (`job_history_id`, `diagnosis_source`)
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT ='任务诊断分析表';
 
-
+DROP TABLE IF EXISTS `linkis_mg_gateway_ecc_userinfo`;
 CREATE TABLE `linkis_mg_gateway_ecc_userinfo` (
 	`id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '主键ID，自增',
 	`om_tool` VARCHAR(255) NOT NULL COMMENT '工具系统',
@@ -1323,6 +1324,7 @@ ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin COMMENT='转协查用户授�
 
 
 -- AI 作业历史记录表
+DROP TABLE IF EXISTS `linkis_ps_ai_job_history`;
 CREATE TABLE IF NOT EXISTS `linkis_ps_ai_job_history` (
     `id` BIGINT(20) PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
     `job_history_id` VARCHAR(64) NOT NULL COMMENT '作业历史ID',

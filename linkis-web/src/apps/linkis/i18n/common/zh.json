@@ -37,6 +37,9 @@
           "notLog": "未获取到日志！",
           "unfold": "展开",
           "fold": "折叠",
+          "taskOverTimeTop": "任务耗时-TOP",
+          "taskTotalNum": "任务总数",
+          "engineTotalNum": "引擎总数",
           "jump": "快速跳转",
           "addVariable": "新增变量",
           "defaultValue": "默认值",
@@ -119,7 +122,8 @@
           "resultSet": {
             "prefixText": "因为您的结果集较大，为了更好的体验，",
             "linkText": "点击查看结果集",
-            "largeResultTips": "前端只展示5000条数据"
+            "largeResultTips": "前端只展示5000条数据",
+            "noPermission": "当前部门无权限查看结果集，请联系管理员"
           },
           "needPre": "需要先选择分类和输入用户名",
           "warning": {
@@ -240,7 +244,8 @@
                       "EngineConnList": "引擎列表",
                       "opsTool": "运维工具",
                       "userConfig": "用户配置",
-                      "configManagement": "配置项管理"
+                      "configManagement": "配置项管理",
+                      "statisticsDashboard": "统计看板"
                   }
               }
           },

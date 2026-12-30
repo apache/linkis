@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_created_time ON linkis_ps_job_history_group_histo
 CREATE INDEX IF NOT EXISTS idx_submit_user ON linkis_ps_job_history_group_history USING btree (submit_user);
 
 -- linkis_ps_job_history_diagnosis
-CREATE UNIQUE INDEX IF NOT EXISTS job_history_id ON linkis_ps_job_history_diagnosis USING btree (job_history_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_job_history_id_source ON linkis_ps_job_history_diagnosis USING btree (job_history_id, diagnosis_source);
 
 -- Common Lock Module Indexes
 -- linkis_ps_common_lock

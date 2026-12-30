@@ -119,7 +119,10 @@ public class KafkaMetaService extends AbstractDbMetaService<KafkaConnection> {
             + absolutePath);
     BmlDownloadResponse downloadResponse = client.downloadResource(user, resourceId, absolutePath);
     if (downloadResponse.isSuccess()) {
-      IOUtils.copy(downloadResponse.inputStream(), new FileOutputStream(absolutePath));
+      try (java.io.InputStream in = downloadResponse.inputStream();
+          FileOutputStream out = new FileOutputStream(absolutePath)) {
+        IOUtils.copy(in, out);
+      }
       return true;
     }
     return false;

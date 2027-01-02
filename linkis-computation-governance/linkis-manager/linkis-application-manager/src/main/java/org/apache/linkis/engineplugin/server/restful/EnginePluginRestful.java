@@ -36,6 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.github.pagehelper.PageInfo;
 import io.swagger.annotations.Api;
@@ -167,7 +168,7 @@ public class EnginePluginRestful {
     } else if (StringUtils.isBlank(version)) {
       return Message.error("version cannot be null");
     }
-    if (file.getOriginalFilename().toLowerCase().endsWith(".zip")) {
+    if (file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".zip")) {
       String username = ModuleUserUtils.getOperationUser(req, "updateEnginePluginBML");
       if (Configuration.isAdmin(username)) {
         log.info("{} start to update enginePlugin {} {}", username, ecType, version);
@@ -224,7 +225,7 @@ public class EnginePluginRestful {
   @RequestMapping(path = "/uploadEnginePluginBML", method = RequestMethod.POST)
   public Message uploadEnginePluginBML(
       @RequestParam("file") MultipartFile file, HttpServletRequest req) {
-    if (file.getOriginalFilename().toLowerCase().endsWith(".zip")) {
+    if (file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".zip")) {
       String username = ModuleUserUtils.getOperationUser(req, "uploadEnginePluginBML");
       if (Configuration.isAdmin(username)) {
         log.info("{} start to upload enginePlugin", username);
